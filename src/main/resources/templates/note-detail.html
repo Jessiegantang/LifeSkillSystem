@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>内容详情 - 生活研究所</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --blue-primary: #0066ff;
+            --blue-dark: #0052cc;
+            --blue-light: #4d94ff;
+            --green-accent: #00c851;
+            --yellow-accent: #ffb400;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, #4d94ff 100%);
+            box-shadow: 0 4px 20px rgba(0, 102, 255, 0.15);
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 2rem 0;
+        }
+        
+        .content-header {
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        
+        .content-title {
+            font-weight: 700;
+            font-size: 2.2rem;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+            line-height: 1.3;
+        }
+        
+        .content-meta {
+            display: flex;
+            align-items: center;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .content-author {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-right: 1rem;
+        }
+        
+        .content-date {
+            margin-right: 1rem;
+        }
+        
+        .content-stats {
+            display: flex;
+            align-items: center;
+        }
+        
+        .content-stat {
+            display: flex;
+            align-items: center;
+            margin-right: 1.5rem;
+            color: var(--text-light);
+        }
+        
+        .content-stat i {
+            margin-right: 5px;
+        }
+        
+        .badge {
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        .category-badge.cooking { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%); 
+            color: white;
+        }
+        .category-badge.travel { 
+            background: linear-gradient(135deg, #4d94ff 0%, #80b3ff 100%); 
+            color: white;
+        }
+        .category-badge.home { 
+            background: linear-gradient(135deg, #00c851 0%, #5de48e 100%); 
+            color: white;
+        }
+        .category-badge.health { 
+            background: linear-gradient(135deg, #9b59b6 0%, #b57edc 100%); 
+            color: white;
+        }
+        .category-badge.tech { 
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); 
+            color: white;
+        }
+        .category-badge.efficiency { 
+            background: linear-gradient(135deg, #ffb400 0%, #ffca28 100%); 
+            color: #333;
+        }
+        .category-badge.craft { 
+            background: linear-gradient(135deg, #795548 0%, #a1887f 100%); 
+            color: white;
+        }
+        .category-badge.money { 
+            background: linear-gradient(135deg, #e84393 0%, #fd79a8 100%); 
+            color: white;
+        }
+        
+        .content-body {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .content-text {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: var(--text-dark);
+        }
+        
+        .content-text ul, .content-text ol {
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .content-text li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .btn-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 20px;
+            margin-right: 1rem;
+            background: white;
+            color: var(--text-dark);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .btn-action:hover {
+            border-color: var(--blue-primary);
+            color: var(--blue-primary);
+        }
+        
+        .btn-action.active {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .btn-like.active {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .btn-collect.active {
+            background: linear-gradient(135deg, var(--yellow-accent) 0%, #ffca28 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .btn-action i {
+            margin-right: 8px;
+        }
+        
+        .related-content {
+            margin-top: 3rem;
+        }
+        
+        .related-title {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card {
+            border: none;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            background-color: var(--card-bg);
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 102, 255, 0.12);
+        }
+        
+        .content-card {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-card .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+        
+        .content-card .card-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            font-size: 1rem;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-info .username {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+        
+        .user-info .date {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 10px 24px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-primary) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.25);
+        }
+        
+        .footer {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            padding-top: 3rem;
+            padding-bottom: 3rem;
+            margin-top: 3rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content-title {
+                font-size: 1.8rem;
+            }
+            
+            .content-body {
+                padding: 1.5rem;
+            }
+            
+            .action-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .btn-action {
+                margin-bottom: 0.5rem;
+            }
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+        
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        .error-message {
+            text-align: center;
+            padding: 3rem;
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="fas fa-book-open"></i>
+                <span>生活研究所</span>
+            </a>
+            
+            <div class="auth-buttons" id="authButtonsContainer">
+                <!-- 用户状态将由JavaScript动态更新 -->
+            </div>
+
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- 返回按钮 -->
+            <div class="mb-4">
+                <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>返回
+                </a>
+            </div>
+            
+            <!-- 内容头部 -->
+            <div class="content-header">
+                <div class="mb-3">
+                    <span id="categoryBadge" class="badge category-badge">
+                        分类
+                    </span>
+                </div>
+
+                <h1 id="contentTitle" class="content-title" th:text="${title ?: '无标题'}">内容标题</h1>
+                
+                <div class="content-meta">
+                    <span id="contentAuthor" class="content-author" th:text="${username ?: '匿名用户'}">作者</span>
+<!--                    <span id="contentDate" class="content-date">日期</span>-->
+                    
+                    <div class="content-stats">
+                        <span class="content-stat">
+                            <i class="far fa-eye"></i>  <span id="viewCount" th:text="${views ?: 0}">0</span> 浏览
+                        </span>
+                        <span class="content-stat">
+                            <i class="far fa-heart"></i> <span id="likeCount">0</span> 点赞
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 内容正文 -->
+            <div class="content-body">
+                <div th:utext="${#strings.replace(#strings.escapeXml(body ?: '暂无内容'), '&#10;', '&lt;br&gt;')}">
+                    正在加载内容...
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="action-buttons">
+                <button class="btn-action btn-like" id="likeBtn">
+                    <i class="far fa-heart"></i> 点赞 (<span id="likeCountBtn">0</span>)
+                </button>
+                <button class="btn-action btn-collect" id="collectBtn">
+                    <i class="far fa-bookmark"></i> 收藏 (<span id="collectCount">0</span>)
+                </button>
+                <button class="btn-action" id="shareBtn">
+                    <i class="fas fa-share-alt"></i> 分享
+                </button>
+                <div class="ms-auto">
+                    <a href="#" id="categoryLink" class="btn btn-primary">
+                        更多分类内容
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 相关推荐 -->
+<!--            <div class="related-content">-->
+<!--                <h3 class="related-title">相关推荐</h3>-->
+<!--                <div class="row" id="relatedContent">-->
+<!--                    &lt;!&ndash; 相关内容将通过JavaScript动态加载 &ndash;&gt;-->
+<!--                </div>-->
+<!--            </div>-->
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5>生活研究所</h5>
+                    <p class="mt-3 mb-0">发现和分享生活中的实用技能，让生活更有品质。</p>
+                </div>
+                <div class="col-md-8 text-md-end">
+                    <p class="mb-0">&copy; 2025 生活研究所 版权所有</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!--    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>-->
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查登录状态
+            function checkLoginStatus() {
+                const token = localStorage.getItem('token');
+                const username = localStorage.getItem('username');
+                const authButtonsContainer = document.getElementById('authButtonsContainer');
+                
+                if (token && username) {
+                    authButtonsContainer.innerHTML = `
+                        <div class="dropdown">
+                            <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user me-1"></i>
+                                <span>${username}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
+                                <li><a class="dropdown-item" href="/my-content"><i class="fas fa-book me-2"></i>我的笔记</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
+                            </ul>
+                        </div>
+                    `;
+                    
+                    document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                        e.preventDefault();
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('username');
+                        window.location.reload();
+                    });
+                } else {
+                    // 显示登录按钮
+                    authButtonsContainer.innerHTML = `
+                        <div class="d-flex">
+                            <a href="/login" class="btn btn-outline-light me-2">
+                                <i class="fas fa-sign-in-alt me-1"></i> 登录
+                            </a>
+                            <a href="/register" class="btn btn-light">
+                                <i class="fas fa-user-plus me-1"></i> 注册
+                            </a>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 获取内容ID
+            function getContentId() {
+                const path = window.location.pathname;
+                const match = path.match(/\/content\/detail\/(\d+)/);
+                return match ? match[1] : null;
+            }
+            
+            // 加载内容详情
+            // async function loadContentDetail() {
+            //     const contentId = getContentId();
+            //     if (!contentId) {
+            //         showError('内容ID无效');
+            //         return;
+            //     }
+            //
+            //     try {
+            //         const response = await fetch(`/api/content/${contentId}`);
+            //         if (response.status === 404) {
+            //             showError('内容不存在');
+            //             return;
+            //         }
+            //
+            //         if (!response.ok) {
+            //             throw new Error(`HTTP ${response.status}`);
+            //         }
+            //
+            //         const content = await response.json();
+            //
+            //         // 更新页面内容
+            //         document.getElementById('contentTitle').textContent = content.title || '无标题';
+            //         document.getElementById('contentText').innerHTML = formatContent(content.body || '');
+            //         document.getElementById('viewCount').textContent = content.views || 0;
+            //         document.getElementById('likeCount').textContent = content.like_count || 0;
+            //         document.getElementById('likeCountBtn').textContent = content.like_count || 0;
+            //         document.getElementById('collectCount').textContent = content.collect_count || 0;
+            //         document.getElementById('contentAuthor').textContent = content.author_username || content.author || '系统推荐';
+            //         document.getElementById('contentDate').textContent = content.created_time ?
+            //             new Date(content.created_time).toLocaleString() : '未知时间';
+            //
+            //         // 更新分类信息
+            //         const categoryBadge = document.getElementById('categoryBadge');
+            //         const categoryClass = getCategoryClass(content.category);
+            //         categoryBadge.className = `badge category-badge ${categoryClass}`;
+            //         categoryBadge.textContent = content.category || '未分类';
+            //
+            //         const categoryLink = document.getElementById('categoryLink');
+            //         const category = content.category || '美食烹饪';
+            //         categoryLink.href = `/content/list?category=${encodeURIComponent(category)}`;
+            //         categoryLink.textContent = `更多${category}内容`;
+            //
+            //         // 检查用户是否已经点赞或收藏
+            //         checkUserActions(contentId);
+            //
+            //         // 加载相关内容
+            //         loadRelatedContent(content.category, contentId);
+            //
+            //         // 增加浏览量
+            //         incrementViewCount(contentId);
+            //
+            //     } catch (error) {
+            //         console.error('加载内容失败:', error);
+            //         showError('加载失败，请稍后重试');
+            //     }
+            // }
+            
+            // 格式化内容
+            function formatContent(text) {
+                if (!text) return '<p class="text-muted">暂无内容</p>';
+                
+                try {
+                    // 处理换行
+                    let formatted = text.replace(/\n/g, '<br>');
+                    
+                    // 处理Markdown格式
+                    formatted = marked.parse(formatted);
+                    
+                    return formatted;
+                } catch (error) {
+                    // 如果Markdown解析失败，返回原始文本
+                    return `<p>${text.replace(/\n/g, '<br>')}</p>`;
+                }
+            }
+            
+            // 检查用户操作状态
+            async function checkUserActions(contentId) {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+                
+                try {
+                    const response = await fetch(`/api/content/${contentId}/user-actions`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        const likeBtn = document.getElementById('likeBtn');
+                        const collectBtn = document.getElementById('collectBtn');
+                        
+                        if (data.liked) {
+                            likeBtn.classList.add('active');
+                            likeBtn.querySelector('i').className = 'fas fa-heart';
+                        }
+                        
+                        if (data.collected) {
+                            collectBtn.classList.add('active');
+                            collectBtn.querySelector('i').className = 'fas fa-bookmark';
+                        }
+                    }
+                } catch (error) {
+                    console.error('检查用户操作失败:', error);
+                }
+            }
+            
+            // 加载相关内容
+            async function loadRelatedContent(category, excludeId) {
+                try {
+                    const response = await fetch(`/api/content/related?category=${encodeURIComponent(category || '美食烹饪')}&exclude=${excludeId}&limit=3`);
+                    const related = await response.json();
+                    
+                    const container = document.getElementById('relatedContent');
+                    if (!related || related.length === 0) {
+                        container.innerHTML = '<div class="col-12"><div class="alert alert-info">暂无相关内容</div></div>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    related.forEach(item => {
+                        const categoryClass = getCategoryClass(item.category);
+                        html += `
+                            <div class="col-lg-4 col-md-6 mb-4">
+                                <div class="card h-100 content-card">
+                                    <div class="card-body d-flex flex-column">
+                                        <div class="mb-3">
+                                            <span class="badge category-badge ${categoryClass}">
+                                                ${item.category || '未分类'}
+                                            </span>
+                                        </div>
+                                        
+                                        <h5 class="card-title">
+                                            <a href="/content/detail/${item.content_id}" 
+                                               class="text-decoration-none text-dark stretched-link">
+                                                ${item.title || '无标题'}
+                                            </a>
+                                        </h5>
+                                        
+                                        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                                            <div class="user-info">
+                                                <div>
+                                                    <small class="username">${item.author_username || item.author || '系统推荐'}</small>
+                                                    <small class="date d-block text-muted">
+                                                        ${item.created_time ? new Date(item.created_time).toLocaleDateString() : '未知'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <div class="text-muted">
+                                                <span class="me-2">
+                                                    <i class="far fa-eye me-1"></i>
+                                                    ${item.views || 0}
+                                                </span>
+                                                <span>
+                                                    <i class="fas fa-heart me-1" style="color: #ff6b6b;"></i>
+                                                    ${item.like_count || 0}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = html;
+                } catch (error) {
+                    console.error('加载相关内容失败:', error);
+                    const container = document.getElementById('relatedContent');
+                    container.innerHTML = '<div class="col-12"><div class="alert alert-warning">加载相关推荐失败</div></div>';
+                }
+            }
+            
+            // 辅助函数
+            function getCategoryClass(category) {
+                if (!category) return 'default';
+                
+                const categoryMap = {
+                    '美食烹饪': 'cooking',
+                    '交通出行': 'travel',
+                    '家居生活': 'home',
+                    '健康养生': 'health',
+                    '数码科技': 'tech',
+                    '效率提升': 'efficiency',
+                    '手工创意': 'craft',
+                    '理财消费': 'money'
+                };
+                return categoryMap[category] || 'default';
+            }
+            
+            // 显示错误
+            function showError(message) {
+                const contentBody = document.getElementById('contentText');
+                contentBody.innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                        <h4>${message}</h4>
+                        <a href="/" class="btn btn-primary mt-3">返回首页</a>
+                    </div>
+                `;
+                
+                // 隐藏操作按钮
+                document.querySelector('.action-buttons').style.display = 'none';
+            }
+            
+            // 点赞功能
+            document.getElementById('likeBtn').addEventListener('click', async function() {
+                const contentId = getContentId();
+                if (!contentId) return;
+                
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    alert('请先登录');
+                    return;
+                }
+                
+                const isLiked = this.classList.contains('active');
+                const likeCount = document.getElementById('likeCount');
+                const likeCountBtn = document.getElementById('likeCountBtn');
+                
+                try {
+                    const response = await fetch(`/api/content/${contentId}/like`, {
+                        method: isLiked ? 'DELETE' : 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        if (isLiked) {
+                            this.classList.remove('active');
+                            this.querySelector('i').className = 'far fa-heart';
+                            likeCount.textContent = parseInt(likeCount.textContent) - 1;
+                            likeCountBtn.textContent = parseInt(likeCountBtn.textContent) - 1;
+                        } else {
+                            this.classList.add('active');
+                            this.querySelector('i').className = 'fas fa-heart';
+                            likeCount.textContent = parseInt(likeCount.textContent) + 1;
+                            likeCountBtn.textContent = parseInt(likeCountBtn.textContent) + 1;
+                        }
+                    } else {
+                        const error = await response.json();
+                        alert(error.message || '操作失败');
+                    }
+                } catch (error) {
+                    console.error('点赞操作失败:', error);
+                    alert('网络错误，请稍后重试');
+                }
+            });
+            
+            // 收藏功能
+            document.getElementById('collectBtn').addEventListener('click', async function() {
+                const contentId = getContentId();
+                if (!contentId) return;
+                
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    alert('请先登录');
+                    return;
+                }
+                
+                const isCollected = this.classList.contains('active');
+                const collectCount = document.getElementById('collectCount');
+                
+                try {
+                    const response = await fetch(`/api/content/${contentId}/collect`, {
+                        method: isCollected ? 'DELETE' : 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        if (isCollected) {
+                            this.classList.remove('active');
+                            this.querySelector('i').className = 'far fa-bookmark';
+                            collectCount.textContent = parseInt(collectCount.textContent) - 1;
+                        } else {
+                            this.classList.add('active');
+                            this.querySelector('i').className = 'fas fa-bookmark';
+                            collectCount.textContent = parseInt(collectCount.textContent) + 1;
+                        }
+                    } else {
+                        const error = await response.json();
+                        alert(error.message || '操作失败');
+                    }
+                } catch (error) {
+                    console.error('收藏操作失败:', error);
+                    alert('网络错误，请稍后重试');
+                }
+            });
+            
+            // 分享功能
+            document.getElementById('shareBtn').addEventListener('click', function() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: document.getElementById('contentTitle').textContent,
+                        text: '分享自生活研究所',
+                        url: window.location.href
+                    });
+                } else {
+                    navigator.clipboard.writeText(window.location.href).then(() => {
+                        alert('链接已复制到剪贴板！');
+                    }).catch(err => {
+                        console.error('复制失败:', err);
+                        const tempInput = document.createElement('input');
+                        tempInput.value = window.location.href;
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                        alert('链接已复制到剪贴板！');
+                    });
+                }
+            });
+            
+            // 增加浏览量
+            async function incrementViewCount(contentId) {
+                try {
+                    await fetch(`/api/content/${contentId}/view`, {
+                        method: 'POST'
+                    });
+                } catch (error) {
+                    console.error('增加浏览量失败:', error);
+                }
+            }
+            
+            // 初始化
+            checkLoginStatus();
+            loadContentDetail();
+        });
+    </script>
+</body>
+</html>

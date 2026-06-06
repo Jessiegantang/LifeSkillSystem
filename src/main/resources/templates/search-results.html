@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索结果 - 生活研究所</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --blue-primary: #0066ff;
+            --blue-dark: #0052cc;
+            --blue-light: #4d94ff;
+            --green-accent: #00c851;
+            --yellow-accent: #ffb400;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --text-gray: #94a3b8;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, #4d94ff 100%);
+            box-shadow: 0 4px 20px rgba(0, 102, 255, 0.15);
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+        
+        .navbar-brand {
+            font-weight: normal;
+            color: white !important;
+            font-size: 1.4rem;
+        }
+        
+        .navbar-brand i {
+            background: white;
+            color: var(--blue-primary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 20px;
+            margin: 0 2px;
+        }
+        
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2) !important;
+            color: white !important;
+        }
+        
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+        
+        .card {
+            border: none;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            background-color: var(--card-bg);
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 102, 255, 0.12);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            border: none;
+            border-radius: 24px;
+            padding: 8px 24px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-primary) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.25);
+        }
+        
+        .footer {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            margin-top: auto;
+            padding-top: 3rem;
+            padding-bottom: 3rem;
+        }
+        
+        .main-content {
+            flex: 1;
+        }
+        
+        .content-card {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-card .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+        
+        .content-card .card-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .content-card .card-text {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            flex-grow: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .category-badge.cooking { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%); 
+            color: white;
+        }
+        .category-badge.travel { 
+            background: linear-gradient(135deg, #4d94ff 0%, #80b3ff 100%); 
+            color: white;
+        }
+        .category-badge.home { 
+            background: linear-gradient(135deg, #00c851 0%, #5de48e 100%); 
+            color: white;
+        }
+        .category-badge.health { 
+            background: linear-gradient(135deg, #9b59b6 0%, #b57edc 100%); 
+            color: white;
+        }
+        .category-badge.tech { 
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); 
+            color: white;
+        }
+        .category-badge.efficiency { 
+            background: linear-gradient(135deg, var(--yellow-accent) 0%, #ffca28 100%); 
+            color: #333;
+        }
+        .category-badge.craft { 
+            background: linear-gradient(135deg, #795548 0%, #a1887f 100%); 
+            color: white;
+        }
+        .category-badge.money { 
+            background: linear-gradient(135deg, #e84393 0%, #fd79a8 100%); 
+            color: white;
+        }
+        
+        .search-header {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, #4d94ff 100%);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            color: white;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .search-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: cover;
+        }
+        
+        .search-box {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 24px;
+            font-size: 1rem;
+        }
+        
+        .search-box:focus {
+            background: white;
+            box-shadow: 0 2px 15px rgba(0, 102, 255, 0.15);
+            border: 1px solid var(--blue-light);
+        }
+        
+        .search-with-button {
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            background: white;
+        }
+        
+        .search-with-button .form-control {
+            border: none;
+            box-shadow: none;
+        }
+        
+        .search-with-button .btn-search {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            border: none;
+            color: white;
+            padding-left: 20px;
+            padding-right: 20px;
+            font-weight: 600;
+        }
+        
+        .search-filters {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+        }
+        
+        .filter-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-group h6 {
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+            color: var(--text-dark);
+        }
+        
+        .filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .filter-btn {
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: var(--blue-primary);
+            color: white;
+            border-color: var(--blue-primary);
+        }
+        
+        .search-results-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        
+        .sort-options {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sort-select {
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 6px 12px;
+            background: white;
+            color: var(--text-dark);
+        }
+        
+        .highlight {
+            background-color: #fff9c4;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-light);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            color: #cbd5e1;
+        }
+        
+        .pagination {
+            justify-content: center;
+            margin-top: 3rem;
+        }
+        
+        .page-link {
+            border: none;
+            color: var(--text-light);
+            padding: 8px 16px;
+            margin: 0 4px;
+            border-radius: 8px;
+        }
+        
+        .page-link:hover {
+            background-color: #f1f5f9;
+            color: var(--blue-primary);
+        }
+        
+        .page-link.active {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .navbar-brand span {
+                display: none;
+            }
+            
+            .search-header {
+                padding: 1.5rem;
+            }
+            
+            .search-results-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .filter-options {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="fas fa-book-open"></i>
+                <span>生活研究所</span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" 
+                    data-bs-target="#navbarContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/index">
+                            <i class="fas fa-home me-1"></i> 首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/content/list">
+                            <i class="fas fa-th-large me-1"></i> 全部分类
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/content/create">
+                            <i class="fas fa-edit me-1"></i> 发布笔记
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/profile">
+                            <i class="fas fa-user me-1"></i> 个人中心
+                        </a>
+                    </li>
+                </ul>
+                
+                <form class="d-flex me-4 nav-search-form" action="/api/search/content" method="get" id="searchForm">
+                    <div class="input-group search-with-button" style="width: 350px;">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="search" class="form-control border-start-0 search-box" name="keyword"
+                               placeholder="搜索技能、攻略..." aria-label="搜索" id="searchInput"
+                               th:value="${keyword ?: ''}">
+                        <button class="btn btn-search" type="submit">
+                            <i class="fas fa-search me-1"></i>搜索
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="auth-buttons" id="authButtonsContainer">
+                    <!-- 用户信息将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mt-4 main-content">
+        <!-- 搜索头部 -->
+        <div class="search-header">
+            <div class="position-relative z-1">
+                <h1 class="h3 mb-4 fw-bold">搜索结果</h1>
+                
+                <div class="row align-items-center">
+                    <div class="col-lg-8">
+                        <form action="/api/search/content" method="get" id="mainSearchForm">
+                            <div class="input-group search-with-button">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="fas fa-search text-muted"></i>
+                                </span>
+                                <input type="search" class="form-control border-start-0 search-box" name="keyword"
+                                       placeholder="搜索技能、攻略、教程..." aria-label="搜索"
+                                       th:value="${keyword ?: ''}">
+                                <button class="btn btn-search" type="submit">
+                                    <i class="fas fa-search me-1"></i>搜索
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-lg-4 mt-3 mt-lg-0 text-lg-end">
+                        <div class="text-white">
+                            <span id="resultCount">
+                                找到 <span th:text="${resultCount ?: 0}">0</span> 条结果
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 筛选侧边栏 -->
+            <div class="col-lg-3">
+                <div class="search-filters">
+                    <div class="filter-group">
+                        <h6>分类</h6>
+                        <div class="filter-options" id="categoryFilters">
+                            <button type="button" class="filter-btn active">全部</button>
+                            <button type="button" class="filter-btn">美食烹饪</button>
+                            <button type="button" class="filter-btn">家居生活</button>
+                            <button type="button" class="filter-btn">健康养生</button>
+                            <button type="button" class="filter-btn">手工创意</button>
+                            <button type="button" class="filter-btn">交通出行</button>
+                            <button type="button" class="filter-btn">数码科技</button>
+                            <button type="button" class="filter-btn">效率提升</button>
+                            <button type="button" class="filter-btn">理财消费</button>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h6>排序方式</h6>
+                        <div class="filter-options" id="sortFilters">
+                            <button type="button" class="filter-btn active">最相关</button>
+                            <button type="button" class="filter-btn">最新发布</button>
+                            <button type="button" class="filter-btn">最多浏览</button>
+                            <button type="button" class="filter-btn">最多收藏</button>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h6>难度级别</h6>
+                        <div class="filter-options" id="difficultyFilters">
+                            <button type="button" class="filter-btn">全部</button>
+                            <button type="button" class="filter-btn">入门</button>
+                            <button type="button" class="filter-btn">进阶</button>
+                            <button type="button" class="filter-btn">高级</button>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-primary w-100 mt-3" onclick="applyFilters()">
+                        <i class="fas fa-filter me-2"></i>应用筛选
+                    </button>
+                    
+                    <button type="button" class="btn btn-outline-primary w-100 mt-2" onclick="resetFilters()">
+                        <i class="fas fa-redo me-2"></i>重置筛选
+                    </button>
+                </div>
+            </div>
+
+            <!-- 搜索结果 -->
+            <div class="col-lg-9">
+                <div class="search-results-info">
+                    <div>
+                        <h5 class="fw-bold mb-0">搜索结果</h5>
+                        <small class="text-muted" id="searchQuery">
+                            关键词: "<span th:text="${keyword ?: ''}"></span>"
+                        </small>
+                    </div>
+                    
+                    <div class="sort-options">
+                        <span class="text-muted me-2">排序:</span>
+                        <select class="sort-select" onchange="sortResults(this.value)">
+                            <option value="relevance">最相关</option>
+                            <option value="newest">最新发布</option>
+                            <option value="popular">最多浏览</option>
+                            <option value="likes">最多收藏</option>
+                        </select>
+                    </div>
+                </div>
+
+<!--                <div class="row g-4" id="searchResultsList">-->
+<!--                    &lt;!&ndash; 搜索结果将通过JavaScript动态加载 &ndash;&gt;-->
+<!--                </div>-->
+                <!-- 3. 修改搜索结果列表 - 这是最重要的部分 -->
+                <!-- 替换整个搜索结果列表部分 -->
+                <div class="row g-4" id="searchResultsList">
+                    <!-- 显示简单的字符串列表 -->
+                    <div th:each="result : ${searchResults}" class="col-lg-6 mb-4">
+                        <a th:href="@{/api/content/detail/__${result.id}__}"
+                           class="text-decoration-none"
+                           style="display: block; color: inherit;">
+                            <div class="card h-100 content-card">
+                                <div class="position-relative" style="height: 200px; background: linear-gradient(135deg, #f0f7ff, #f8fafc);">
+                                    <div class="position-absolute top-0 start-0 m-3">
+                                        <span class="badge category-badge cooking">
+                                            搜索结果
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">
+                                        <span th:text="${result.get('title')}">标题</span>
+                                    </h5>
+
+                                    <p class="card-text">
+                                        <span th:text="${result.get('preview')}">搜索结果标题</span>
+                                    </p>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                                        <div class="user-info">
+                                            <div>
+                                                <small class="username">
+                                                    <span th:text="${result.get('author') ?: '系统推荐'}"></span>
+                                                </small>
+                                                <small class="date d-block text-muted">
+                                                    <span th:text="${result.get('review_time')}"></span>
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="text-muted">
+                                            <span class="me-3">
+                                                <i class="far fa-eye me-1"></i>
+                                                <span th:text="${result.get('views') ?: 0}"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- 如果没有搜索结果 -->
+                    <div th:if="${#lists.isEmpty(searchResults)}" class="col-12">
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i>
+                            <h4>没有找到相关内容</h4>
+                            <p>试试其他关键词，或者浏览我们的热门分类</p>
+                            <div class="mt-4">
+                                <a href="/content/list?category=美食烹饪" class="btn btn-outline-primary me-2">美食烹饪</a>
+                                <a href="/content/list?category=家居生活" class="btn btn-outline-primary me-2">家居生活</a>
+                                <a href="/content/list?category=健康养生" class="btn btn-outline-primary">健康养生</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- 分页 -->
+                <nav aria-label="搜索结果分页" class="mt-5">
+                    <ul class="pagination">
+                        <li class="page-item">
+                            <a class="page-link" href="#" aria-label="上一页">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item"><a class="page-link active" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#" aria-label="下一页">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer py-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5>生活研究所</h5>
+                    <p class="mt-3 mb-0">发现和分享生活中的实用技能，让生活更有品质。</p>
+                    <div class="mt-4">
+                        <a href="#" class="text-white me-3"><i class="fab fa-weixin fa-lg"></i></a>
+                        <a href="#" class="text-white me-3"><i class="fab fa-weibo fa-lg"></i></a>
+                        <a href="#" class="text-white"><i class="fab fa-qq fa-lg"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-4 mb-md-0">
+                    <h5>导航</h5>
+                    <ul class="list-unstyled mt-3">
+                        <li><a href="/">首页</a></li>
+                        <li><a href="/content/list">全部分类</a></li>
+                        <li><a href="/content/create">发布笔记</a></li>
+                        <li><a href="/profile">个人中心</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-2 mb-4 mb-md-0">
+                    <h5>帮助</h5>
+                    <ul class="list-unstyled mt-3">
+                        <li><a href="#">新手指南</a></li>
+                        <li><a href="#">常见问题</a></li>
+                        <li><a href="#">社区准则</a></li>
+                        <li><a href="#">隐私政策</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>联系我们</h5>
+                    <ul class="list-unstyled mt-3">
+                        <li class="mb-2">
+                            <i class="fas fa-envelope me-2"></i>contact@lifeskill.com
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-phone me-2"></i>(010) 1234-5678
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-map-marker-alt me-2"></i>北京市朝阳区xxx路xx号
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="bg-secondary my-5">
+            <div class="text-center">
+                <p class="mb-0">&copy; 2025 生活研究所 版权所有 | 京ICP备12345678号</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查登录状态
+            function checkLoginStatus() {
+                const token = localStorage.getItem('token');
+                const username = localStorage.getItem('username');
+                const authButtonsContainer = document.getElementById('authButtonsContainer');
+                
+                if (token && username) {
+                    authButtonsContainer.innerHTML = `
+                        <div class="dropdown">
+                            <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user me-1"></i>
+                                <span>${username}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
+                                <li><a class="dropdown-item" href="/my-content"><i class="fas fa-book me-2"></i>我的笔记</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
+                            </ul>
+                        </div>
+                    `;
+                    
+                    document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                        e.preventDefault();
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('username');
+                        window.location.href = '/login';
+                    });
+                }
+            }
+            
+            // 从URL获取搜索关键词
+            function getSearchQuery() {
+                const urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get('keyword') || '';
+            }
+            
+            // 加载搜索结果
+            // async function loadSearchResults() {
+            //     try {
+            //         const query = getSearchQuery();
+            //         document.getElementById('searchQuery').textContent = `关键词: "${query}"`;
+            //         document.querySelector('#mainSearchForm input[name="keyword"]').value = query;
+            //         document.querySelector('#searchForm input[name="keyword"]').value = query;
+            //
+            //         // 模拟API调用
+            //         // const response = await fetch(`/api/content/search?keyword=${encodeURIComponent(query)}`);
+            //         // const results = await response.json();
+            //
+            //         // 模拟搜索结果
+            //         const results = [
+            //             {
+            //                 content_id: 19,
+            //                 title: '5分钟快手早餐：营养三明治',
+            //                 body: '材料：全麦面包2片、鸡蛋1个、火腿1片、生菜叶2片、番茄2片、沙拉酱适量...',
+            //                 category: '美食烹饪',
+            //                 views: 256,
+            //                 created_time: '2025-12-13',
+            //                 author: '系统推荐',
+            //                 relevance: 95
+            //             },
+            //             {
+            //                 content_id: 55,
+            //                 title: '低成本营养早餐30天不重样',
+            //                 body: '周一：燕麦杯；周二：蔬菜煎饼；周三：三明治；周四：粥+蛋；周五：酸奶+水果...',
+            //                 category: '美食烹饪',
+            //                 views: 432,
+            //                 created_time: '2025-12-12',
+            //                 author: '系统推荐',
+            //                 relevance: 88
+            //             },
+            //             {
+            //                 content_id: 42,
+            //                 title: '烘焙初学者必学：曲奇饼干',
+            //                 body: '材料：黄油100g、糖粉50g、全蛋液20g、低筋面粉150g...',
+            //                 category: '美食烹饪',
+            //                 views: 189,
+            //                 created_time: '2025-12-11',
+            //                 author: '系统推荐',
+            //                 relevance: 75
+            //             },
+            //             {
+            //                 content_id: 38,
+            //                 title: '上班族一周备菜攻略',
+            //                 body: '周日2小时备餐法：蔬菜预处理、肉类预处理、万能酱汁...',
+            //                 category: '美食烹饪',
+            //                 views: 567,
+            //                 created_time: '2025-12-10',
+            //                 author: '系统推荐',
+            //                 relevance: 70
+            //             },
+            //             {
+            //                 content_id: 47,
+            //                 title: '压力锅半小时炖肉秘诀',
+            //                 body: '选材：带皮五花肉或牛腩；预处理：冷水焯水去腥；调料：葱姜、八角、香叶...',
+            //                 category: '美食烹饪',
+            //                 views: 321,
+            //                 created_time: '2025-12-09',
+            //                 author: '系统推荐',
+            //                 relevance: 65
+            //             }
+            //         ];
+            //
+            //         const container = document.getElementById('searchResultsList');
+            //         const resultCount = document.getElementById('resultCount');
+            //
+            //         if (!results || results.length === 0) {
+            //             resultCount.textContent = '找到 0 条结果';
+            //             container.innerHTML = `
+            //                 <div class="col-12">
+            //                     <div class="empty-state">
+            //                         <i class="fas fa-search"></i>
+            //                         <h4>没有找到相关内容</h4>
+            //                         <p>试试其他关键词，或者浏览我们的热门分类</p>
+            //                         <div class="mt-4">
+            //                             <a href="/content/list?category=美食烹饪" class="btn btn-outline-primary me-2">美食烹饪</a>
+            //                             <a href="/content/list?category=家居生活" class="btn btn-outline-primary me-2">家居生活</a>
+            //                             <a href="/content/list?category=健康养生" class="btn btn-outline-primary">健康养生</a>
+            //                         </div>
+            //                     </div>
+            //                 </div>
+            //             `;
+            //             return;
+            //         }
+            //
+            //         resultCount.textContent = `找到 ${results.length} 条结果`;
+            //
+            //         let html = '';
+            //         results.forEach(content => {
+            //             // 高亮关键词
+            //             const highlightedTitle = content.title.replace(new RegExp(query, 'gi'),
+            //                 match => `<span class="highlight">${match}</span>`);
+            //
+            //             html += `
+            //                 <div class="col-lg-6">
+            //                     <div class="card h-100 content-card">
+            //                         <div class="position-relative" style="height: 200px; background: linear-gradient(135deg, ${getCategoryGradient(content.category)});">
+            //                             <div class="position-absolute top-0 start-0 m-3">
+            //                                 <span class="badge category-badge ${getCategoryClass(content.category)}">
+            //                                     ${content.category}
+            //                                 </span>
+            //                             </div>
+            //                             <div class="position-absolute top-0 end-0 m-3">
+            //                                 <span class="badge bg-white text-dark">
+            //                                     ${content.relevance}% 相关
+            //                                 </span>
+            //                             </div>
+            //                         </div>
+            //                         <div class="card-body d-flex flex-column">
+            //                             <h5 class="card-title">
+            //                                 <a href="/content/detail/${content.content_id}"
+            //                                    class="text-decoration-none text-dark stretched-link">
+            //                                     ${highlightedTitle}
+            //                                 </a>
+            //                             </h5>
+            //                             <p class="card-text">
+            //                                 ${highlight(content.body, query).substring(0, 150)}...
+            //                             </p>
+            //                             <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+            //                                 <div class="user-info">
+            //                                     <div>
+            //                                         <small class="username">${content.author}</small>
+            //                                         <small class="date d-block text-muted">
+            //                                             ${new Date(content.created_time).toLocaleDateString()}
+            //                                         </small>
+            //                                     </div>
+            //                                 </div>
+            //                                 <div class="text-muted">
+            //                                     <span class="me-3">
+            //                                         <i class="far fa-eye me-1"></i>
+            //                                         ${content.views}
+            //                                     </span>
+            //                                 </div>
+            //                             </div>
+            //                         </div>
+            //                     </div>
+            //                 </div>
+            //             `;
+            //         });
+            //
+            //         container.innerHTML = html;
+            //
+            //     } catch (error) {
+            //         console.error('加载搜索结果失败:', error);
+            //     }
+            // }
+            
+            // 高亮文本中的关键词
+            function highlight(text, query) {
+                if (!query) return text;
+                const regex = new RegExp(`(${query})`, 'gi');
+                return text.replace(regex, '<span class="highlight">$1</span>');
+            }
+            
+            // 辅助函数
+            function getCategoryClass(category) {
+                const categoryMap = {
+                    '美食烹饪': 'cooking',
+                    '交通出行': 'travel',
+                    '家居生活': 'home',
+                    '健康养生': 'health',
+                    '数码科技': 'tech',
+                    '效率提升': 'efficiency',
+                    '手工创意': 'craft',
+                    '理财消费': 'money'
+                };
+                return categoryMap[category] || 'default';
+            }
+            
+            function getCategoryGradient(category) {
+                const gradientMap = {
+                    '美食烹饪': '#ff6b6b, #ff8e8e',
+                    '交通出行': '#4d94ff, #80b3ff',
+                    '家居生活': '#00c851, #5de48e',
+                    '健康养生': '#9b59b6, #b57edc',
+                    '数码科技': '#2c3e50, #34495e',
+                    '效率提升': '#ffb400, #ffca28',
+                    '手工创意': '#795548, #a1887f',
+                    '理财消费': '#e84393, #fd79a8'
+                };
+                return gradientMap[category] || '#f0f7ff, #f8fafc';
+            }
+            
+            // 筛选按钮交互
+            function setupFilterButtons() {
+                const filterGroups = document.querySelectorAll('.filter-options');
+                filterGroups.forEach(group => {
+                    const buttons = group.querySelectorAll('.filter-btn');
+                    buttons.forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            // 移除同一组的其他按钮的active类
+                            buttons.forEach(b => b.classList.remove('active'));
+                            // 添加active类到当前按钮
+                            this.classList.add('active');
+                        });
+                    });
+                });
+            }
+            
+            // 筛选函数
+            window.applyFilters = function() {
+                const category = document.querySelector('#categoryFilters .filter-btn.active').textContent;
+                const sort = document.querySelector('#sortFilters .filter-btn.active').textContent;
+                const difficulty = document.querySelector('#difficultyFilters .filter-btn.active')?.textContent || '全部';
+                
+                console.log('应用筛选:', { category, sort, difficulty });
+                // 实际应该重新加载搜索结果
+                alert('筛选已应用');
+            };
+            
+            window.resetFilters = function() {
+                const allButtons = document.querySelectorAll('.filter-btn');
+                allButtons.forEach(btn => btn.classList.remove('active'));
+                
+                // 设置默认选中
+                document.querySelector('#categoryFilters .filter-btn:first-child').classList.add('active');
+                document.querySelector('#sortFilters .filter-btn:first-child').classList.add('active');
+                document.querySelector('#difficultyFilters .filter-btn:first-child').classList.add('active');
+                
+                console.log('筛选已重置');
+            };
+            
+            window.sortResults = function(sortBy) {
+                console.log('排序方式:', sortBy);
+                // 实际应该重新加载排序后的结果
+            };
+            
+            // 初始化
+            checkLoginStatus();
+            loadSearchResults();
+            setupFilterButtons();
+            
+            // 卡片悬停效果
+            document.addEventListener('mouseover', function(e) {
+                if (e.target.closest('.card')) {
+                    const card = e.target.closest('.card');
+                    card.style.transform = 'translateY(-8px)';
+                    card.style.boxShadow = '0 12px 30px rgba(0, 102, 255, 0.12)';
+                }
+            });
+            
+            document.addEventListener('mouseout', function(e) {
+                if (e.target.closest('.card')) {
+                    const card = e.target.closest('.card');
+                    card.style.transform = 'translateY(0)';
+                    card.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.06)';
+                }
+            });
+            function highlightKeywords() {
+                const keyword = document.querySelector('#searchQuery span').textContent;
+                if (!keyword || keyword === '') return;
+
+                // 在标题和内容中高亮关键词
+                const cards = document.querySelectorAll('.card-title, .card-text');
+                cards.forEach(element => {
+                    const originalText = element.textContent;
+                    const highlighted = originalText.replace(
+                        new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+                        '<span class="highlight">$&</span>'
+                    );
+                    if (highlighted !== originalText) {
+                        element.innerHTML = highlighted;
+                    }
+                });
+            }
+            setTimeout(highlightKeywords, 100);
+        });
+    </script>
+</body>
+</html>

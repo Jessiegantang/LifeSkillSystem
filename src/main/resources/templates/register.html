@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 生活研究所</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --blue-primary: #0066ff;
+            --blue-dark: #0052cc;
+            --blue-light: #4d94ff;
+            --green-accent: #00c851;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, #4d94ff 100%);
+            box-shadow: 0 4px 20px rgba(0, 102, 255, 0.15);
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+        .navbar-brand {
+            font-weight: normal;
+            color: white !important;
+            font-size: 1.4rem;
+        }
+
+        .navbar-brand i {
+            background: white;
+            color: var(--blue-primary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 0;
+        }
+
+        .auth-container {
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 8px 40px rgba(0, 102, 255, 0.12);
+            padding: 2.5rem;
+            border: none;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-logo {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            color: white;
+            font-size: 1.8rem;
+        }
+
+        .auth-title {
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-subtitle {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--blue-primary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15);
+        }
+
+        .input-group-text {
+            background-color: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+        }
+
+        .form-control.with-icon {
+            border-left: none;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 0.85rem;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-primary) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.25);
+        }
+
+        .form-check-input:checked {
+            background-color: var(--blue-primary);
+            border-color: var(--blue-primary);
+        }
+
+        .form-check-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+        }
+
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background-color: var(--border-color);
+        }
+
+        .divider span {
+            padding: 0 1rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .social-login {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .social-btn {
+            flex: 1;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dark);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .social-btn:hover {
+            border-color: var(--blue-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.1);
+        }
+
+        .social-btn i {
+            margin-right: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .btn-wechat {
+            color: #07C160;
+        }
+
+        .btn-weibo {
+            color: #E6162D;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .auth-footer a {
+            color: var(--blue-primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            padding-top: 3rem;
+            padding-bottom: 3rem;
+        }
+
+        .footer h5 {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+        }
+
+        .footer a {
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer a:hover {
+            color: white;
+        }
+
+        .footer ul li {
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-width: 576px) {
+            .auth-card {
+                padding: 1.5rem;
+                margin: 0 1rem;
+            }
+
+            .social-login {
+                flex-direction: column;
+            }
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-danger {
+            background-color: rgba(255, 107, 107, 0.1);
+            color: #dc3545;
+            border-left: 4px solid #dc3545;
+        }
+
+        .alert-success {
+            background-color: rgba(0, 200, 81, 0.1);
+            color: var(--green-accent);
+            border-left: 4px solid var(--green-accent);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .password-container {
+            position: relative;
+        }
+
+        .strength-meter {
+            height: 4px;
+            background-color: var(--border-color);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .strength-text {
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+            text-align: right;
+        }
+
+        .strength-weak {
+            background-color: #ff6b6b;
+        }
+
+        .strength-medium {
+            background-color: #ffb400;
+        }
+
+        .strength-strong {
+            background-color: var(--green-accent);
+        }
+
+        .terms-link {
+            color: var(--blue-primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .terms-link:hover {
+            text-decoration: underline;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .step {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin: 0 1rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step.active {
+            background-color: var(--blue-primary);
+            color: white;
+        }
+
+        .step-line {
+            position: absolute;
+            top: 50%;
+            left: 50px;
+            right: 50px;
+            height: 2px;
+            background-color: var(--border-color);
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        .step-line-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--blue-primary);
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="/">
+            <i class="fas fa-book-open"></i>
+            <span>生活研究所</span>
+        </a>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navbarContent">
+            <div class="auth-buttons d-flex">
+                <a href="login" class="btn-login">
+                    <i class="fas fa-sign-in-alt me-1"></i> 登录
+                </a>
+                <a href="#" class="btn-register">
+                    <i class="fas fa-user-plus me-1"></i> 注册
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- 主内容区域 -->
+<main class="main-content">
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <!-- 注册步骤指示器 -->
+                <div class="step-indicator">
+                    <div class="step active">1</div>
+                    <div class="step">2</div>
+                    <div class="step-line">
+                        <div class="step-line-fill" id="stepLineFill"></div>
+                    </div>
+                </div>
+
+                <div class="auth-header">
+                    <div class="auth-logo">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h1 class="auth-title">加入生活研究所</h1>
+                    <p class="auth-subtitle">创建账户，开始分享和探索生活技能</p>
+                </div>
+
+                <!-- 错误提示（如果有） -->
+                <div class="alert alert-danger d-none" id="errorAlert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <span id="errorMessage">注册信息有误，请检查后重新提交</span>
+                </div>
+
+                <form id="registerForm" method="post">
+                    <!-- 第一步：基础信息 -->
+                    <div id="step1" class="registration-step">
+                        <h5 class="mb-4" style="color: var(--blue-primary);">基础信息</h5>
+
+                        <div class="mb-3">
+                            <label for="username" class="form-label">用户名 <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user"></i>
+                                    </span>
+                                <input type="text" class="form-control with-icon"
+                                       id="username" name="username"
+                                       placeholder="请输入用户名（3-20位字符）"
+                                       minlength="3" maxlength="20" required>
+                            </div>
+                            <div class="form-text">
+                                用户名将用于登录和显示，注册后不可修改
+                            </div>
+                            <div class="invalid-feedback" id="usernameError">
+                                用户名必须是3-20位字母、数字或下划线
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">邮箱 <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope"></i>
+                                    </span>
+                                <input type="email" class="form-control with-icon"
+                                       id="email" name="email"
+                                       placeholder="请输入有效的邮箱地址" required>
+                            </div>
+                            <div class="form-text">
+                                用于登录、接收验证邮件和找回密码
+                            </div>
+                            <div class="invalid-feedback" id="emailError">
+                                请输入有效的邮箱地址
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">密码 <span class="text-danger">*</span></label>
+                            <div class="password-container">
+                                <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-lock"></i>
+                                        </span>
+                                    <input type="password" class="form-control with-icon"
+                                           id="password" name="password"
+                                           placeholder="请输入密码（至少6位）"
+                                           minlength="6" required>
+                                </div>
+                                <button type="button" class="password-toggle" id="togglePassword">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="strength-meter">
+                                <div class="strength-fill" id="passwordStrength"></div>
+                            </div>
+                            <div class="strength-text" id="passwordStrengthText">密码强度：弱</div>
+                            <div class="invalid-feedback" id="passwordError">
+                                密码长度至少为6位
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="confirmPassword" class="form-label">确认密码 <span class="text-danger">*</span></label>
+                            <div class="password-container">
+                                <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-lock"></i>
+                                        </span>
+                                    <input type="password" class="form-control with-icon"
+                                           id="confirmPassword" name="confirmPassword"
+                                           placeholder="请再次输入密码"
+                                           minlength="6" required>
+                                </div>
+                                <button type="button" class="password-toggle" id="toggleConfirmPassword">
+                                    <i class="far fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback" id="confirmPasswordError">
+                                两次输入的密码不一致
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-primary" style="width: 48%;" disabled>
+                                <i class="fas fa-arrow-left me-2"></i>上一步
+                            </button>
+                            <button type="button" class="btn btn-primary" style="width: 48%;" id="nextStep1">
+                                下一步 <i class="fas fa-arrow-right ms-2"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 第二步：协议确认 -->
+                    <div id="step2" class="registration-step d-none">
+                        <h5 class="mb-4" style="color: var(--blue-primary);">协议确认</h5>
+
+                        <div class="mb-4">
+                            <div class="border rounded p-3 mb-3" style="max-height: 200px; overflow-y: auto; font-size: 0.9rem; color: var(--text-light);">
+                                <h6>用户协议</h6>
+                                <p>欢迎您注册成为生活研究所的用户！在注册前，请仔细阅读以下协议：</p>
+                                <p>1. 用户应遵守国家法律法规，不得发布任何违法、违规信息。</p>
+                                <p>2. 用户应保证所发布内容的真实性、准确性，不得抄袭、盗用他人内容。</p>
+                                <p>3. 平台尊重用户隐私，不会未经允许泄露用户个人信息。</p>
+                                <p>4. 用户账号仅限个人使用，不得转让、出借或分享给他人。</p>
+                                <p>5. 平台有权对违规内容进行处理，包括但不限于删除、屏蔽、封禁账号等。</p>
+                                <p>6. 本协议最终解释权归生活研究所所有。</p>
+                            </div>
+
+                            <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto; font-size: 0.9rem; color: var(--text-light);">
+                                <h6>隐私政策</h6>
+                                <p>我们非常重视您的隐私保护，特此说明：</p>
+                                <p>1. 我们收集的信息包括：用户名、邮箱、头像、个人简介等。</p>
+                                <p>2. 我们使用这些信息用于：账号验证、个性化推荐、内容推送等。</p>
+                                <p>3. 我们不会将您的个人信息出售或出租给第三方。</p>
+                                <p>4. 您有权随时查看、修改、删除您的个人信息。</p>
+                                <p>5. 我们将采取合理措施保护您的信息安全。</p>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="agreeTerms" name="agreeTerms" required>
+                                <label class="form-check-label" for="agreeTerms">
+                                    我已阅读并同意 <a href="#" class="terms-link">《用户协议》</a> 和 <a href="#" class="terms-link">《隐私政策》</a>
+                                </label>
+                                <div class="invalid-feedback">
+                                    请同意用户协议和隐私政策
+                                </div>
+                            </div>
+
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="subscribeNews" name="subscribeNews">
+                                <label class="form-check-label" for="subscribeNews">
+                                    订阅生活研究所的最新内容和活动通知
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-primary" style="width: 48%;" id="prevStep2">
+                                <i class="fas fa-arrow-left me-2"></i>上一步
+                            </button>
+                            <button type="submit" class="btn btn-primary" style="width: 48%;" id="registerBtn">
+                                <i class="fas fa-user-plus me-2"></i>注册
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-footer">
+                        已有账户？ <a href="login">立即登录</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <h5>生活研究所</h5>
+                <p class="mt-3 mb-0">发现和分享生活中的实用技能，让生活更有品质。</p>
+                <div class="mt-4">
+                    <a href="#" class="text-white me-3"><i class="fab fa-weixin fa-lg"></i></a>
+                    <a href="#" class="text-white me-3"><i class="fab fa-weibo fa-lg"></i></a>
+                    <a href="#" class="text-white"><i class="fab fa-qq fa-lg"></i></a>
+                </div>
+            </div>
+            <div class="col-md-2 mb-4 mb-md-0">
+                <h5>导航</h5>
+                <ul class="list-unstyled mt-3">
+                    <li><a href="/">首页</a></li>
+                    <li><a href="#">发现</a></li>
+                    <li><a href="#">热门</a></li>
+                </ul>
+            </div>
+            <div class="col-md-2 mb-4 mb-md-0">
+                <h5>帮助</h5>
+                <ul class="list-unstyled mt-3">
+                    <li><a href="#">新手指南</a></li>
+                    <li><a href="#">常见问题</a></li>
+                    <li><a href="#">隐私政策</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h5>联系我们</h5>
+                <ul class="list-unstyled mt-3">
+                    <li class="mb-2">
+                        <i class="fas fa-envelope me-2"></i>contact@lifeskill.com
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-phone me-2"></i>(010) 1234-5678
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-map-marker-alt me-2"></i>北京市朝阳区xxx路xx号
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <hr class="bg-secondary my-5">
+        <div class="text-center">
+            <p class="mb-0">&copy; 2025 生活研究所 版权所有 | 京ICP备12345678号</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- 自定义JS -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 步骤管理
+        let currentStep = 1;
+        const totalSteps = 2;
+        const steps = document.querySelectorAll('.step');
+        const stepLineFill = document.getElementById('stepLineFill');
+        const stepContainers = document.querySelectorAll('.registration-step');
+
+        // 更新步骤指示器
+        function updateStepIndicator() {
+            steps.forEach((step, index) => {
+                if (index + 1 <= currentStep) {
+                    step.classList.add('active');
+                } else {
+                    step.classList.remove('active');
+                }
+            });
+
+            // 更新步骤线
+            const fillPercentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
+            stepLineFill.style.width = `${fillPercentage}%`;
+
+            // 显示/隐藏步骤容器
+            stepContainers.forEach((container, index) => {
+                if (index + 1 === currentStep) {
+                    container.classList.remove('d-none');
+                } else {
+                    container.classList.add('d-none');
+                }
+            });
+        }
+
+        // 下一步按钮 - 步骤1
+        document.getElementById('nextStep1').addEventListener('click', function() {
+            if (validateStep1()) {
+                currentStep = 2;
+                updateStepIndicator();
+            }
+        });
+
+        // 上一步按钮 - 步骤2
+        document.getElementById('prevStep2').addEventListener('click', function() {
+            currentStep = 1;
+            updateStepIndicator();
+        });
+
+        // 验证步骤1
+        function validateStep1() {
+            let isValid = true;
+
+            // 验证用户名
+            const usernameInput = document.getElementById('username');
+            const usernameError = document.getElementById('usernameError');
+            const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+
+            if (!usernameInput.value.trim()) {
+                usernameInput.classList.add('is-invalid');
+                usernameError.textContent = '请输入用户名';
+                isValid = false;
+            } else if (!usernameRegex.test(usernameInput.value)) {
+                usernameInput.classList.add('is-invalid');
+                usernameError.textContent = '用户名必须是3-20位字母、数字或下划线';
+                isValid = false;
+            } else {
+                usernameInput.classList.remove('is-invalid');
+            }
+
+            // 验证邮箱
+            const emailInput = document.getElementById('email');
+            const emailError = document.getElementById('emailError');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailInput.value.trim()) {
+                emailInput.classList.add('is-invalid');
+                emailError.textContent = '请输入邮箱地址';
+                isValid = false;
+            } else if (!emailRegex.test(emailInput.value)) {
+                emailInput.classList.add('is-invalid');
+                emailError.textContent = '请输入有效的邮箱地址';
+                isValid = false;
+            } else {
+                emailInput.classList.remove('is-invalid');
+            }
+
+            // 验证密码
+            const passwordInput = document.getElementById('password');
+            const passwordError = document.getElementById('passwordError');
+
+            if (!passwordInput.value) {
+                passwordInput.classList.add('is-invalid');
+                passwordError.textContent = '请输入密码';
+                isValid = false;
+            } else if (passwordInput.value.length < 6) {
+                passwordInput.classList.add('is-invalid');
+                passwordError.textContent = '密码长度至少为6位';
+                isValid = false;
+            } else {
+                passwordInput.classList.remove('is-invalid');
+            }
+
+            // 验证确认密码
+            const confirmPasswordInput = document.getElementById('confirmPassword');
+            const confirmPasswordError = document.getElementById('confirmPasswordError');
+
+            if (!confirmPasswordInput.value) {
+                confirmPasswordInput.classList.add('is-invalid');
+                confirmPasswordError.textContent = '请确认密码';
+                isValid = false;
+            } else if (passwordInput.value !== confirmPasswordInput.value) {
+                confirmPasswordInput.classList.add('is-invalid');
+                confirmPasswordError.textContent = '两次输入的密码不一致';
+                isValid = false;
+            } else {
+                confirmPasswordInput.classList.remove('is-invalid');
+            }
+
+            return isValid;
+        }
+
+        // 密码强度检测
+        const passwordInput = document.getElementById('password');
+        const passwordStrength = document.getElementById('passwordStrength');
+        const passwordStrengthText = document.getElementById('passwordStrengthText');
+
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            let strengthText = '弱';
+            let strengthClass = 'strength-weak';
+
+            if (password.length >= 6) strength++;
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+            if (strength <= 2) {
+                strengthText = '弱';
+                strengthClass = 'strength-weak';
+            } else if (strength <= 4) {
+                strengthText = '中';
+                strengthClass = 'strength-medium';
+            } else {
+                strengthText = '强';
+                strengthClass = 'strength-strong';
+            }
+
+            const widthPercentage = (strength / 5) * 100;
+            passwordStrength.style.width = `${widthPercentage}%`;
+            passwordStrength.className = 'strength-fill ' + strengthClass;
+            passwordStrengthText.textContent = `密码强度：${strengthText}`;
+        });
+
+        // 显示/隐藏密码
+        const togglePassword = document.getElementById('togglePassword');
+        const toggleConfirmPassword = document.getElementById('toggleConfirmPassword');
+
+        if (togglePassword) {
+            togglePassword.addEventListener('click', function() {
+                const input = document.getElementById('password');
+                togglePasswordVisibility(input, this);
+            });
+        }
+
+        if (toggleConfirmPassword) {
+            toggleConfirmPassword.addEventListener('click', function() {
+                const input = document.getElementById('confirmPassword');
+                togglePasswordVisibility(input, this);
+            });
+        }
+
+        function togglePasswordVisibility(input, button) {
+            const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+            input.setAttribute('type', type);
+
+            const icon = button.querySelector('i');
+            if (type === 'text') {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // 表单提交
+        const registerForm = document.getElementById('registerForm');
+        const errorAlert = document.getElementById('errorAlert');
+        const registerBtn = document.getElementById('registerBtn');
+
+        if (registerForm) {
+            registerForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                // 验证最终步骤
+                const agreeTerms = document.getElementById('agreeTerms');
+                if (!agreeTerms.checked) {
+                    agreeTerms.classList.add('is-invalid');
+                    return;
+                } else {
+                    agreeTerms.classList.remove('is-invalid');
+                }
+
+                // 验证所有步骤
+                if (!validateStep1()) {
+                    currentStep = 1;
+                    updateStepIndicator();
+                    return;
+                }
+
+                // 收集表单数据
+                const formData = {
+                    username: document.getElementById('username').value,
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value,
+                    confirmPassword: document.getElementById('confirmPassword').value
+                };
+
+                // 发送注册请求
+                registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>注册中...';
+                registerBtn.disabled = true;
+
+                try {
+                    const response = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // 注册成功
+                        if (errorAlert) errorAlert.classList.add('d-none');
+
+                        // 创建成功消息
+                        const successAlert = document.createElement('div');
+                        successAlert.className = 'alert alert-success';
+                        successAlert.innerHTML = `
+                                <i class="fas fa-check-circle me-2"></i>
+                                注册成功！正在跳转到登录页面...
+                            `;
+                        registerForm.prepend(successAlert);
+
+                        // 2秒后跳转到登录页面
+                        setTimeout(() => {
+                            window.location.href = 'login?registered=true';
+                        }, 2000);
+                    } else {
+                        // 注册失败
+                        if (errorAlert) {
+                            errorAlert.classList.remove('d-none');
+                            errorAlert.querySelector('#errorMessage').textContent = result.message || '注册失败';
+                        }
+                        registerBtn.innerHTML = '<i class="fas fa-user-plus me-2"></i>注册';
+                        registerBtn.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('注册请求失败:', error);
+                    if (errorAlert) {
+                        errorAlert.classList.remove('d-none');
+                        errorAlert.querySelector('#errorMessage').textContent = '网络错误，请稍后重试';
+                    }
+                    registerBtn.innerHTML = '<i class="fas fa-user-plus me-2"></i>注册';
+                    registerBtn.disabled = false;
+                }
+            });
+        }
+
+        // 初始化步骤指示器
+        updateStepIndicator();
+    });
+</script>
+</body>
+</html>
