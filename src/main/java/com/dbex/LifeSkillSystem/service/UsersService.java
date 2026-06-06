@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.service;
 import com.dbex.LifeSkillSystem.Dao.UsersDao;
 import com.dbex.LifeSkillSystem.entity.Users;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,14 +15,17 @@ public class UsersService {
     @Autowired
     private UsersDao usersDao;
 
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
+
     /**
      * 用户登录 - 方式1：先查用户名，再比对密码（更灵活，可以添加状态检查）
      * @return 登录成功返回 User 对象，失败返回 null
      */
     public Users login(String username, String password) {
         Users user = usersDao.findByUsername(username);
-        // 简单明文密码比对
-        if (user != null && user.getPassword().equals(password)) {
+        // BCrypt密码比对
+        if (user != null && passwordEncoder.matches(password, user.getPassword())) {
             // 检查账号状态，如果是被封禁 'banned'，可以根据需求拦截
             if ("banned".equals(user.getAccountStatus())) {
                 throw new RuntimeException("该账号已被封禁");
@@ -35,11 +39,14 @@ public class UsersService {
      * 用户登录 - 方式2：直接通过用户名和密码查询（更直接）
      */
     public Users loginDirect(String username, String password) {
-        Users user = usersDao.findByUsernameAndPassword(username, password);
-        if (user != null && "banned".equals(user.getAccountStatus())) {
-            throw new RuntimeException("该账号已被封禁");
+        Users user = usersDao.findByUsername(username);
+        if (user != null && passwordEncoder.matches(password, user.getPassword())) {
+            if ("banned".equals(user.getAccountStatus())) {
+                throw new RuntimeException("该账号已被封禁");
+            }
+            return user;
         }
-        return user;
+        return null;
     }
 
     /**
@@ -60,6 +67,11 @@ public class UsersService {
         }
         if (user.getRole() == null) {
             user.setRole("author");
+        }
+
+        // BCrypt加密密码
+        if (user.getPassword() != null) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
         }
 
         return usersDao.insert(user) > 0;
@@ -97,7 +109,7 @@ public class UsersService {
         }
 
         // 2. 更新密码
-        return usersDao.updatePassword(username, newPassword);
+        return usersDao.updatePassword(username, passwordEncoder.encode(newPassword));
     }
 
     /**

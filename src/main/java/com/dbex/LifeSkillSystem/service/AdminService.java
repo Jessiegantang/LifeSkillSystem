@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.service;
 import com.dbex.LifeSkillSystem.Dao.AdminDao;
 import com.dbex.LifeSkillSystem.entity.Admin;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -13,6 +14,9 @@ public class AdminService {
 
     @Autowired
     private AdminDao adminDao;
+
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
 
     // ========== 增 ==========
     @Transactional
@@ -36,6 +40,9 @@ public class AdminService {
         if (admin.getPassword() == null) {
             admin.setPassword("123456"); // 默认密码
         }
+
+        // BCrypt加密密码
+        admin.setPassword(passwordEncoder.encode(admin.getPassword()));
 
         adminDao.insert(admin);
         return admin;
@@ -93,7 +100,7 @@ public class AdminService {
         }
 
         if (adminUpdate.getPassword() != null && !adminUpdate.getPassword().trim().isEmpty()) {
-            existingAdmin.setPassword(adminUpdate.getPassword());
+            existingAdmin.setPassword(passwordEncoder.encode(adminUpdate.getPassword()));
         }
 
         if (adminUpdate.getPhone() != null) {
@@ -126,7 +133,7 @@ public class AdminService {
             throw new RuntimeException("管理员不存在");
         }
 
-        if (!admin.getPassword().equals(password)) {
+        if (!passwordEncoder.matches(password, admin.getPassword())) {
             throw new RuntimeException("密码错误");
         }
 
@@ -139,9 +146,17 @@ public class AdminService {
 
     @Transactional
     public boolean changePassword(Long adminId, String oldPassword, String newPassword) {
-        int result = adminDao.changePassword(adminId, oldPassword, newPassword);
+        Admin admin = adminDao.findById(adminId);
+        if (admin == null) {
+            throw new RuntimeException("管理员不存在");
+        }
+        if (!passwordEncoder.matches(oldPassword, admin.getPassword())) {
+            throw new RuntimeException("原密码错误");
+        }
+        admin.setPassword(passwordEncoder.encode(newPassword));
+        int result = adminDao.update(admin);
         if (result == 0) {
-            throw new RuntimeException("原密码错误或管理员不存在");
+            throw new RuntimeException("修改密码失败");
         }
         return true;
     }

@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.service;
 import com.dbex.LifeSkillSystem.Dao.*;
 import com.dbex.LifeSkillSystem.entity.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -33,6 +34,9 @@ public class AdminService_new {
     @Autowired
     private StatisticsDao statisticsDao;
 
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
+
     // 管理员登录
     public Admin login(String adminName, String password) {
         Admin admin = adminDao.findByAdminName(adminName);
@@ -40,7 +44,7 @@ public class AdminService_new {
             throw new RuntimeException("管理员不存在");
         }
 
-        if (!admin.getPassword().equals(password)) {
+        if (!passwordEncoder.matches(password, admin.getPassword())) {
             throw new RuntimeException("密码错误");
         }
 
@@ -253,6 +257,9 @@ public class AdminService_new {
         if (admin.getPassword() == null) {
             admin.setPassword("123456"); // 默认密码
         }
+
+        // BCrypt加密密码
+        admin.setPassword(passwordEncoder.encode(admin.getPassword()));
 
         // 执行插入操作
         try {
