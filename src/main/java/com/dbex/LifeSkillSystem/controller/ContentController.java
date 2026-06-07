@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.Content;
 import com.dbex.LifeSkillSystem.service.ContentService;
+import com.dbex.LifeSkillSystem.security.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,6 +18,9 @@ public class ContentController {
 
     @Autowired
     private ContentService contentService;
+
+    @Autowired
+    private JwtUtils jwtUtils;
 
     @GetMapping("/content/create")
     public String createContentPage() {
@@ -176,32 +180,7 @@ public class ContentController {
      * 从token中解析用户ID
      */
     private Long getUserIdFromToken(String token) {
-        if (token == null || token.trim().isEmpty()) {
-            return null;
-        }
-
-        // 移除可能的Bearer前缀
-        if (token.startsWith("Bearer ")) {
-            token = token.substring(7);
-        }
-
-        // 检查是否为有效的token格式
-        if (!token.startsWith("token-")) {
-            return null;
-        }
-
-        try {
-            // 解析token格式：token-userId-timestamp-random
-            String[] parts = token.split("-");
-            if (parts.length < 2) {
-                return null;
-            }
-
-            return Long.parseLong(parts[1]);
-        } catch (NumberFormatException e) {
-            e.printStackTrace();
-            return null;
-        }
+        return jwtUtils.getUserIdFromToken(token);
     }
 
     // ====================================== Z ==========================================

@@ -139,7 +139,7 @@ public class AdminService {
 
         // 更新最后登录时间
         admin.setLastLogin(LocalDateTime.now());
-        adminDao.updateLastLogin(admin.getAdminId(), admin.getLastLogin().toString());
+        // adminDao.updateLastLogin(admin.getAdminId(), admin.getLastLogin().toString());
 
         return admin;
     }

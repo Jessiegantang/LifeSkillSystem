@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.Users;
 import com.dbex.LifeSkillSystem.service.UsersService;
+import com.dbex.LifeSkillSystem.security.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,6 +17,9 @@ public class UsersController {
 
     @Autowired
     private UsersService userService;
+
+    @Autowired
+    private JwtUtils jwtUtils;
 
     // ========== 页面路由 ==========
 
@@ -370,20 +374,11 @@ public class UsersController {
         }
 
         try {
-            // 解析token获取用户ID
-            String[] parts = token.split("-");
-            if (parts.length < 2) {
+            // 使用 jwtUtils 解析 token 获取用户 ID
+            Long userId = jwtUtils.getUserIdFromToken(token);
+            if (userId == null) {
                 response.put("success", false);
-                response.put("message", "token格式错误");
-                return response;
-            }
-
-            Long userId;
-            try {
-                userId = Long.parseLong(parts[1]);
-            } catch (NumberFormatException e) {
-                response.put("success", false);
-                response.put("message", "token格式错误");
+                response.put("message", "token格式错误或已过期");
                 return response;
             }
 
@@ -436,33 +431,22 @@ public class UsersController {
      * 生成token
      */
     private String generateToken(Users user) {
-        return "token-" + user.getUserId() + "-" +
-                System.currentTimeMillis() + "-" +
-                (int)(Math.random() * 1000);
+        return jwtUtils.generateToken(user.getUserId(), user.getUsername(), user.getRole());
     }
 
     /**
      * 验证token是否有效
      */
     private boolean isValidToken(String token) {
-        if (token == null || token.trim().isEmpty()) {
+        if (!jwtUtils.validateToken(token)) {
             return false;
         }
-
-        if (!token.startsWith("token-")) {
+        Long userId = jwtUtils.getUserIdFromToken(token);
+        if (userId == null) {
             return false;
         }
-
         try {
-            // 简单的token验证，实际项目中应该验证过期时间等
-            String[] parts = token.split("-");
-            if (parts.length < 2) {
-                return false;
-            }
-
-            Long userId = Long.parseLong(parts[1]);
             Users user = userService.getUserById(userId);
-
             return user != null && "normal".equals(user.getAccountStatus());
         } catch (Exception e) {
             return false;
@@ -473,19 +457,6 @@ public class UsersController {
      * 从token中解析用户ID
      */
     private Long getUserIdFromToken(String token) {
-        if (token == null || !token.startsWith("token-")) {
-            return null;
-        }
-
-        try {
-            String[] parts = token.split("-");
-            if (parts.length < 2) {
-                return null;
-            }
-
-            return Long.parseLong(parts[1]);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return jwtUtils.getUserIdFromToken(token);
     }
 }

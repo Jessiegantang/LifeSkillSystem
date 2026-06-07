@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.Admin;
 import com.dbex.LifeSkillSystem.service.AdminService;
+import com.dbex.LifeSkillSystem.security.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,9 @@ public class AdminController {
 
     @Autowired
     private AdminService adminService;
+
+    @Autowired
+    private JwtUtils jwtUtils;
 
     // 创建管理员
     @PostMapping("/create")
@@ -77,7 +81,8 @@ public class AdminController {
             Admin admin = adminService.login(adminName, password);
             Map<String, Object> data = new HashMap<>();
             data.put("admin", admin);
-            data.put("token", "jwt-token-here"); // 实际应该生成JWT token
+            String token = jwtUtils.generateToken(admin.getAdminId(), admin.getAdminName(), "admin");
+            data.put("token", token);
             return ResponseEntity.ok(createResponse(true, "登录成功", data));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
