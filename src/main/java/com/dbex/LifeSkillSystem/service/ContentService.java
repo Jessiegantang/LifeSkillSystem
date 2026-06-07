@@ -2,6 +2,8 @@ package com.dbex.LifeSkillSystem.service;
 
 import com.dbex.LifeSkillSystem.Dao.ContentDao;
 import com.dbex.LifeSkillSystem.entity.Content;
+import com.dbex.LifeSkillSystem.config.RabbitMQConfig;
+import com.dbex.LifeSkillSystem.mq.producer.RabbitProducer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,9 @@ public class ContentService {
     @Autowired
     private LeaderboardService leaderboardService;
 
+    @Autowired
+    private RabbitProducer rabbitProducer;
+
     /**
      * 发布内容
      * 返回值改为 Content 对象，这样 Controller 才能拿到 ID
@@ -59,6 +64,9 @@ public class ContentService {
 
         if (rows > 0) {
             clearUserStatsCache(content.getUserId());
+            if ("待审核".equals(content.getStatus())) {
+                sendAuditMessage(content.getContentId());
+            }
             return content; // 返回包含 ID 的完整对象
         } else {
             return null; // 插入失败
@@ -127,6 +135,7 @@ public class ContentService {
         content.setStatus("待审核");
         contentDao.update(content);
         clearUserStatsCache(content.getUserId());
+        sendAuditMessage(contentId);
         return content;
     }
 
@@ -390,7 +399,6 @@ public class ContentService {
             existingContent.setStatus(contentUpdate.getStatus());
         }
 
-        // 如果内容被修改且原状态是已发布，需要重新审核
         if ("已发布".equals(existingContent.getStatus()) &&
                 (contentUpdate.getTitle() != null || contentUpdate.getBody() != null || contentUpdate.getCategory() != null)) {
             existingContent.setStatus("待审核");
@@ -405,6 +413,10 @@ public class ContentService {
             clearCategoryCache(newCategory);
         }
         clearUserStatsCache(existingContent.getUserId());
+
+        if ("待审核".equals(existingContent.getStatus())) {
+            sendAuditMessage(contentId);
+        }
 
         return existingContent;
     }
@@ -448,5 +460,14 @@ public class ContentService {
 
     public long getUserContentCount(Long userId) {
         return contentDao.countByUserId(userId);
+    }
+
+    private void sendAuditMessage(Long contentId) {
+        try {
+            System.out.println("[ContentService] 发送文章审核消息, ID: " + contentId);
+            rabbitProducer.send(RabbitMQConfig.CONTENT_TOPIC_EXCHANGE, RabbitMQConfig.CONTENT_AUDIT_ROUTING_KEY, contentId);
+        } catch (Exception e) {
+            System.err.println("[ContentService] 发送文章审核消息失败, ID: " + contentId + ", 异常: " + e.getMessage());
+        }
     }
 }
