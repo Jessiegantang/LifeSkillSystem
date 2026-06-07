@@ -35,6 +35,9 @@ public class AdminService_new {
     private StatisticsDao statisticsDao;
 
     @Autowired
+    private LeaderboardService leaderboardService;
+
+    @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
     // 管理员登录
@@ -132,17 +135,34 @@ public class AdminService_new {
             throw new RuntimeException("无效的审核决定");
         }
 
+        Content content = contentDao.findById(contentId);
+        if (content == null) {
+            throw new RuntimeException("审核失败，内容不存在");
+        }
+        String oldStatus = content.getStatus();
+
         int result = contentDao.reviewContent(contentId, status, adminId);
         if (result == 0) {
             throw new RuntimeException("审核失败，内容可能不存在或不在待审核状态");
         }
+
+        // 同步更新排行榜
+        leaderboardService.handleContentStatusChange(contentId, content.getUserId(), oldStatus, status, content.getViews() != null ? content.getViews() : 0);
         return true;
     }
 
     // 删除内容
     public boolean deleteContent(Long contentId) {
-        int result = contentDao.deleteById(contentId);
-        return result > 0;
+        Content content = contentDao.findById(contentId);
+        if (content != null) {
+            int result = contentDao.deleteById(contentId);
+            if (result > 0) {
+                // 同步从排行榜中移除
+                leaderboardService.removeContent(contentId, content.getUserId(), content.getViews() != null ? content.getViews() : 0);
+                return true;
+            }
+        }
+        return false;
     }
 
 

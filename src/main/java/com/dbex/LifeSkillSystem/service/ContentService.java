@@ -31,6 +31,9 @@ public class ContentService {
     @Autowired
     private ContentDao contentDao;
 
+    @Autowired
+    private LeaderboardService leaderboardService;
+
     /**
      * 发布内容
      * 返回值改为 Content 对象，这样 Controller 才能拿到 ID
@@ -409,6 +412,7 @@ public class ContentService {
     @Transactional
     public Content updateContentStatus(Long contentId, String status) {
         Content content = getContentById(contentId);
+        String oldStatus = content.getStatus();
         String category = content.getCategory();
 
         int result = contentDao.updateStatus(contentId, status);
@@ -419,6 +423,9 @@ public class ContentService {
         // 清除缓存
         clearCategoryCache(category);
         clearUserStatsCache(content.getUserId());
+
+        // 同步更新排行榜
+        leaderboardService.handleContentStatusChange(contentId, content.getUserId(), oldStatus, status, content.getViews() != null ? content.getViews() : 0);
 
         return getContentById(contentId);
     }
@@ -432,6 +439,9 @@ public class ContentService {
             // 清除缓存，以保证最热门内容和浏览量是最新状态
             clearCategoryCache(content.getCategory());
             clearUserStatsCache(content.getUserId());
+
+            // 同步更新排行榜
+            leaderboardService.incrementContentViews(contentId, content.getUserId(), 1);
         }
         return getContentById(contentId);
     }

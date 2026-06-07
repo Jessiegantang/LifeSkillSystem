@@ -17,6 +17,9 @@ public class ContentDetailServiceImpl implements ContentDetailService{
     @Autowired
     private ContentDetailViewDao contentDetailViewDao;
 
+    @Autowired
+    private LeaderboardService leaderboardService;
+
     @Override
     @Transactional
     public ContentDetailView getContentDetail(Integer cid) {
@@ -33,6 +36,9 @@ public class ContentDetailServiceImpl implements ContentDetailService{
             } else {
                 contents.setViews(1);
             }
+
+            // 同步更新排行榜
+            leaderboardService.incrementContentViews(Long.valueOf(cid), contents.getUserId(), 1);
         }
         return contents;
 
