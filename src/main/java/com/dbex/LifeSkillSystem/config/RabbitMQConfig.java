@@ -26,6 +26,11 @@ public class RabbitMQConfig {
     public static final String CREATOR_APPLICATION_QUEUE = "creator.application.queue";
     public static final String CREATOR_APPROVE_ROUTING_KEY = "creator.approve";
 
+    // --- Notification Business Queues and Exchanges ---
+    public static final String NOTIFICATION_DIRECT_EXCHANGE = "notification.direct.exchange";
+    public static final String NOTIFICATION_QUEUE = "message.notification.queue";
+    public static final String NOTIFICATION_ROUTING_KEY = "system.notify";
+
     // --- Message Converter for JSON ---
     @Bean
     public MessageConverter messageConverter() {
@@ -88,5 +93,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding creatorApplicationBinding(Queue creatorApplicationQueue, DirectExchange creatorDirectExchange) {
         return BindingBuilder.bind(creatorApplicationQueue).to(creatorDirectExchange).with(CREATOR_APPROVE_ROUTING_KEY);
+    }
+
+    // --- Notification Business Declarations ---
+    @Bean
+    public DirectExchange notificationDirectExchange() {
+        return new DirectExchange(NOTIFICATION_DIRECT_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue notificationQueue() {
+        return new Queue(NOTIFICATION_QUEUE, true);
+    }
+
+    @Bean
+    public Binding notificationBinding(Queue notificationQueue, DirectExchange notificationDirectExchange) {
+        return BindingBuilder.bind(notificationQueue).to(notificationDirectExchange).with(NOTIFICATION_ROUTING_KEY);
     }
 }

@@ -22,6 +22,9 @@ public class ContentReviewConsumer {
     @Autowired
     private SensitiveWordService sensitiveWordService;
 
+    @Autowired
+    private com.dbex.LifeSkillSystem.mq.producer.RabbitProducer rabbitProducer;
+
     @RabbitListener(queues = RabbitMQConfig.CONTENT_REVIEW_QUEUE)
     public void handleContentReview(Long contentId, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
         System.out.println("[ContentReviewConsumer] 开始审核文章, ID: " + contentId);
@@ -54,10 +57,15 @@ public class ContentReviewConsumer {
                 System.out.println("[ContentReviewConsumer] 文章未包含敏感词, 审核通过 (APPROVED), ID: " + contentId);
             }
 
+            System.out.println("[ContentReviewConsumer] 准备更新数据库状态, ID: " + contentId + ", 状态: " + finalStatus);
             // 4. 更新数据库状态
             contentService.updateContentStatus(contentId, finalStatus);
+            System.out.println("[ContentReviewConsumer] 数据库状态更新成功, ID: " + contentId);
 
-            // 5. 手动确认消息
+            // 5. 发送审核结果通知消息
+            sendAuditNotification(content, finalStatus);
+
+            // 6. 手动确认消息
             channel.basicAck(deliveryTag, false);
             System.out.println("[ContentReviewConsumer] 审核完成并已确认消息, ID: " + contentId);
 
@@ -69,6 +77,37 @@ public class ContentReviewConsumer {
             } catch (IOException ex) {
                 System.err.println("[ContentReviewConsumer] 拒绝消息异常, ID: " + contentId + ", 异常: " + ex.getMessage());
             }
+        }
+    }
+
+    private void sendAuditNotification(Content content, String status) {
+        try {
+            java.util.Map<String, Object> messageBody = new java.util.HashMap<>();
+            messageBody.put("userId", content.getUserId());
+            messageBody.put("contentId", content.getContentId());
+            messageBody.put("type", "AUDIT");
+
+            String title;
+            String messageText;
+            if ("已发布".equals(status)) {
+                title = "您的文章已通过审核";
+                messageText = "恭喜！您发布的文章《" + content.getTitle() + "》已通过敏感词审核，正式发布上线。";
+            } else {
+                title = "您的文章未通过审核";
+                messageText = "抱歉，您发布的文章《" + content.getTitle() + "》因包含违禁敏感词，已被系统拦截，无法发布。";
+            }
+
+            messageBody.put("title", title);
+            messageBody.put("message", messageText);
+
+            System.out.println("[ContentReviewConsumer] 发送审核结果通知消息, 文章ID: " + content.getContentId());
+            rabbitProducer.send(
+                RabbitMQConfig.NOTIFICATION_DIRECT_EXCHANGE,
+                RabbitMQConfig.NOTIFICATION_ROUTING_KEY,
+                messageBody
+            );
+        } catch (Exception e) {
+            System.err.println("[ContentReviewConsumer] 发送审核通知失败, 文章ID: " + content.getContentId() + ", 异常: " + e.getMessage());
         }
     }
 }

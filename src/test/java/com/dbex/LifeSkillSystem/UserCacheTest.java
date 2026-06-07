@@ -73,6 +73,11 @@ public class UserCacheTest {
         if (!userContents.isEmpty()) {
             Content post = userContents.get(0);
             
+            // 确保该内容状态为"已发布"，否则 incrementViews 不会清除缓存
+            if (!"已发布".equals(post.getStatus())) {
+                contentService.updateContentStatus(post.getContentId(), "已发布");
+            }
+            
             // 触发浏览量自增
             contentService.incrementViews(post.getContentId());
 
