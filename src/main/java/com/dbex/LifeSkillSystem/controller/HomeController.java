@@ -74,31 +74,95 @@ public class HomeController {
                 Integer statsSize = (Integer) redisTemplate.opsForValue().get(statsKey);
 
                 if (displayContents == null || statsSize == null) {
-                    // 缓存未命中，从数据库获取
-                    List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
-                    statsSize = categoryContents.size();
-                    System.out.println("分类 " + category + " 缓存未命中，从数据库加载: " + statsSize + " 条内容");
+                    // 缓存未命中，开始互斥锁加载防止击穿
+                    String lockKey = "lock:home:category:" + category;
+                    int maxRetries = 10;
+                    int retryCount = 0;
+                    boolean loadSuccess = false;
 
-                    if (categoryContents.isEmpty()) {
-                        displayContents = new ArrayList<>();
-                    } else {
-                        // 按浏览量从高到低排序，取前4个最热门的内容
-                        List<Content> top4Contents = categoryContents.stream()
-                                .sorted((c1, c2) -> {
-                                    int views1 = c1.getViews() != null ? c1.getViews() : 0;
-                                    int views2 = c2.getViews() != null ? c2.getViews() : 0;
-                                    return Integer.compare(views2, views1);  // 降序，热门在前
-                                })
-                                .limit(4)
-                                .toList();
+                    while (retryCount < maxRetries) {
+                        // Double-Check 1
+                        displayContents = (List<Map<String, Object>>) redisTemplate.opsForValue().get(hotContentsKey);
+                        statsSize = (Integer) redisTemplate.opsForValue().get(statsKey);
+                        if (displayContents != null && statsSize != null) {
+                            loadSuccess = true;
+                            break;
+                        }
 
-                        // 处理成适合首页显示的格式
-                        displayContents = processContentsForHomeDisplay(top4Contents);
+                        // 尝试获取锁
+                        Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 10, TimeUnit.SECONDS);
+                        if (Boolean.TRUE.equals(acquired)) {
+                            try {
+                                // Double-Check 2
+                                displayContents = (List<Map<String, Object>>) redisTemplate.opsForValue().get(hotContentsKey);
+                                statsSize = (Integer) redisTemplate.opsForValue().get(statsKey);
+                                if (displayContents != null && statsSize != null) {
+                                    loadSuccess = true;
+                                    break;
+                                }
+
+                                // 缓存未命中，从数据库获取并重建
+                                List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
+                                statsSize = categoryContents.size();
+                                System.out.println("分类 " + category + " 互斥锁获取成功，已从数据库加载: " + statsSize + " 条内容");
+
+                                if (categoryContents.isEmpty()) {
+                                    displayContents = new ArrayList<>();
+                                } else {
+                                    // 按浏览量从高到低排序，取前4个最热门的内容
+                                    List<Content> top4Contents = categoryContents.stream()
+                                            .sorted((c1, c2) -> {
+                                                int views1 = c1.getViews() != null ? c1.getViews() : 0;
+                                                int views2 = c2.getViews() != null ? c2.getViews() : 0;
+                                                return Integer.compare(views2, views1);  // 降序，热门在前
+                                            })
+                                            .limit(4)
+                                            .toList();
+
+                                    // 处理成适合首页显示的格式
+                                    displayContents = processContentsForHomeDisplay(top4Contents);
+                                }
+
+                                // 写入 Redis 缓存，过期时间为 10 分钟
+                                redisTemplate.opsForValue().set(hotContentsKey, displayContents, 10, TimeUnit.MINUTES);
+                                redisTemplate.opsForValue().set(statsKey, statsSize, 10, TimeUnit.MINUTES);
+                                loadSuccess = true;
+                                break;
+                            } finally {
+                                // 释放互斥锁
+                                redisTemplate.delete(lockKey);
+                            }
+                        } else {
+                            // 获取锁失败，休眠等待并重试
+                            try {
+                                TimeUnit.MILLISECONDS.sleep(50);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            }
+                            retryCount++;
+                        }
                     }
 
-                    // 写入 Redis 缓存，过期时间为 10 分钟
-                    redisTemplate.opsForValue().set(hotContentsKey, displayContents, 10, TimeUnit.MINUTES);
-                    redisTemplate.opsForValue().set(statsKey, statsSize, 10, TimeUnit.MINUTES);
+                    if (!loadSuccess) {
+                        // 兜底查库，不写缓存
+                        System.err.println("获取分类 " + category + " 互斥锁超时，执行直接查库");
+                        List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
+                        statsSize = categoryContents.size();
+                        if (categoryContents.isEmpty()) {
+                            displayContents = new ArrayList<>();
+                        } else {
+                            List<Content> top4Contents = categoryContents.stream()
+                                    .sorted((c1, c2) -> {
+                                        int views1 = c1.getViews() != null ? c1.getViews() : 0;
+                                        int views2 = c2.getViews() != null ? c2.getViews() : 0;
+                                        return Integer.compare(views2, views1);
+                                    })
+                                    .limit(4)
+                                    .toList();
+                            displayContents = processContentsForHomeDisplay(top4Contents);
+                        }
+                    }
                 } else {
                     System.out.println("分类 " + category + " 缓存命中！");
                 }

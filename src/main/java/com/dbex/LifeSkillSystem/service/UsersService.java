@@ -102,18 +102,60 @@ public class UsersService {
             }
             return user;
         }
-        user = usersDao.findByUsername(username);
-        if (user != null) {
-            redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
-            redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, 1, TimeUnit.HOURS);
-        } else {
-            // 缓存空值防止缓存穿透，TTL为5分钟
-            Users nullUser = new Users();
-            nullUser.setUserId(-1L);
-            nullUser.setUsername("null_placeholder");
-            redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+
+        // 互斥锁防止缓存击穿
+        String lockKey = "lock:user:username:" + username;
+        int maxRetries = 10;
+        int retryCount = 0;
+        while (retryCount < maxRetries) {
+            user = (Users) redisTemplate.opsForValue().get(key);
+            if (user != null) {
+                if (Long.valueOf(-1L).equals(user.getUserId())) {
+                    return null;
+                }
+                return user;
+            }
+
+            Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.SECONDS);
+            if (Boolean.TRUE.equals(acquired)) {
+                try {
+                    // Double-Check
+                    user = (Users) redisTemplate.opsForValue().get(key);
+                    if (user != null) {
+                        if (Long.valueOf(-1L).equals(user.getUserId())) {
+                            return null;
+                        }
+                        return user;
+                    }
+
+                    user = usersDao.findByUsername(username);
+                    if (user != null) {
+                        redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
+                        redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, 1, TimeUnit.HOURS);
+                    } else {
+                        // 缓存空值防止缓存穿透，TTL为5分钟
+                        Users nullUser = new Users();
+                        nullUser.setUserId(-1L);
+                        nullUser.setUsername("null_placeholder");
+                        redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+                    }
+                    return user;
+                } finally {
+                    // 释放锁
+                    redisTemplate.delete(lockKey);
+                }
+            } else {
+                // 获取锁失败，等待并重试
+                try {
+                    TimeUnit.MILLISECONDS.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                retryCount++;
+            }
         }
-        return user;
+        return usersDao.findByUsername(username); // 兜底
     }
 
     /**
@@ -129,18 +171,60 @@ public class UsersService {
             }
             return user;
         }
-        user = usersDao.findById(userId);
-        if (user != null) {
-            redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
-            redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, 1, TimeUnit.HOURS);
-        } else {
-            // 缓存空值防止缓存穿透，TTL为5分钟
-            Users nullUser = new Users();
-            nullUser.setUserId(-1L);
-            nullUser.setUsername("null_placeholder");
-            redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+
+        // 互斥锁防止缓存击穿
+        String lockKey = "lock:user:id:" + userId;
+        int maxRetries = 10;
+        int retryCount = 0;
+        while (retryCount < maxRetries) {
+            user = (Users) redisTemplate.opsForValue().get(key);
+            if (user != null) {
+                if (Long.valueOf(-1L).equals(user.getUserId())) {
+                    return null;
+                }
+                return user;
+            }
+
+            Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.SECONDS);
+            if (Boolean.TRUE.equals(acquired)) {
+                try {
+                    // Double-Check
+                    user = (Users) redisTemplate.opsForValue().get(key);
+                    if (user != null) {
+                        if (Long.valueOf(-1L).equals(user.getUserId())) {
+                            return null;
+                        }
+                        return user;
+                    }
+
+                    user = usersDao.findById(userId);
+                    if (user != null) {
+                        redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
+                        redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, 1, TimeUnit.HOURS);
+                    } else {
+                        // 缓存空值防止缓存穿透，TTL为5分钟
+                        Users nullUser = new Users();
+                        nullUser.setUserId(-1L);
+                        nullUser.setUsername("null_placeholder");
+                        redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+                    }
+                    return user;
+                } finally {
+                    // 释放锁
+                    redisTemplate.delete(lockKey);
+                }
+            } else {
+                // 获取锁失败，等待并重试
+                try {
+                    TimeUnit.MILLISECONDS.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                retryCount++;
+            }
         }
-        return user;
+        return usersDao.findById(userId); // 兜底
     }
 
     /**
@@ -156,7 +240,68 @@ public class UsersService {
             }
             return profile;
         }
-        Users user = getUserById(userId); // 会自动使用上面实现的缓存
+
+        // 互斥锁防止缓存击穿
+        String lockKey = "lock:user:profile:" + userId;
+        int maxRetries = 10;
+        int retryCount = 0;
+        while (retryCount < maxRetries) {
+            profile = (Map<String, Object>) redisTemplate.opsForValue().get(key);
+            if (profile != null) {
+                if (profile.containsKey("isNullPlaceholder")) {
+                    return null;
+                }
+                return profile;
+            }
+
+            Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.SECONDS);
+            if (Boolean.TRUE.equals(acquired)) {
+                try {
+                    // Double-Check
+                    profile = (Map<String, Object>) redisTemplate.opsForValue().get(key);
+                    if (profile != null) {
+                        if (profile.containsKey("isNullPlaceholder")) {
+                            return null;
+                        }
+                        return profile;
+                    }
+
+                    Users user = getUserById(userId); // 会自动使用上面实现的缓存与锁
+                    if (user != null) {
+                        profile = new HashMap<>();
+                        profile.put("userId", user.getUserId());
+                        profile.put("username", user.getUsername());
+                        profile.put("email", user.getEmail());
+                        profile.put("role", user.getRole());
+                        profile.put("accountStatus", user.getAccountStatus());
+                        profile.put("registerTime", user.getRegisterTime());
+                        redisTemplate.opsForValue().set(key, profile, 1, TimeUnit.HOURS);
+                    } else {
+                        // 缓存空Map防止缓存穿透，TTL为5分钟
+                        profile = new HashMap<>();
+                        profile.put("isNullPlaceholder", true);
+                        redisTemplate.opsForValue().set(key, profile, 5, TimeUnit.MINUTES);
+                        return null;
+                    }
+                    return profile;
+                } finally {
+                    // 释放锁
+                    redisTemplate.delete(lockKey);
+                }
+            } else {
+                // 获取锁失败，等待并重试
+                try {
+                    TimeUnit.MILLISECONDS.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                retryCount++;
+            }
+        }
+
+        // 兜底直接构建
+        Users user = getUserById(userId);
         if (user != null) {
             profile = new HashMap<>();
             profile.put("userId", user.getUserId());
@@ -165,15 +310,9 @@ public class UsersService {
             profile.put("role", user.getRole());
             profile.put("accountStatus", user.getAccountStatus());
             profile.put("registerTime", user.getRegisterTime());
-            redisTemplate.opsForValue().set(key, profile, 1, TimeUnit.HOURS);
-        } else {
-            // 缓存空Map防止缓存穿透，TTL为5分钟
-            profile = new HashMap<>();
-            profile.put("isNullPlaceholder", true);
-            redisTemplate.opsForValue().set(key, profile, 5, TimeUnit.MINUTES);
-            return null;
+            return profile;
         }
-        return profile;
+        return null;
     }
 
     /**
