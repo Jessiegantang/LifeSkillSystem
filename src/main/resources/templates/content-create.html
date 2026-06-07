@@ -458,7 +458,7 @@
 
                         if (response.ok) {
                             const result = await response.json();
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert('内容已提交审核！');
                                 // 跳转到个人中心，并带上刷新参数
                                 window.location.href = '/profile?refresh=true&from=create';
@@ -527,7 +527,7 @@
 
                         if (response.ok) {
                             const result = await response.json();
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert('草稿已保存到服务器！');
                                 // 跳转到个人中心，并带上刷新参数
                                 window.location.href = '/profile?refresh=true&from=draft';

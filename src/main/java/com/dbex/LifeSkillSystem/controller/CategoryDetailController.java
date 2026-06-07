@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.home;
 import com.dbex.LifeSkillSystem.entity.Content;
 import com.dbex.LifeSkillSystem.service.ContentService;
 import com.dbex.LifeSkillSystem.service.UsersService;
+import com.dbex.LifeSkillSystem.common.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -340,7 +341,7 @@ public class CategoryDetailController {
      */
     @GetMapping("/api/stats/{categoryName}")
     @ResponseBody
-    public Map<String, Object> getCategoryStats(@PathVariable String categoryName) {
+    public Result<?> getCategoryStats(@PathVariable String categoryName) {
         Map<String, Object> stats = new HashMap<>();
 
         try {
@@ -374,13 +375,10 @@ public class CategoryDetailController {
                 stats.put("latestUpdate", latestTime.get());
             }
 
-            stats.put("success", true);
+            return Result.success("查询成功", stats);
 
         } catch (Exception e) {
-            stats.put("success", false);
-            stats.put("error", e.getMessage());
+            return Result.error(500, e.getMessage());
         }
-
-        return stats;
     }
 }

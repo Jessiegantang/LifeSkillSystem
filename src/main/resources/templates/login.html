@@ -558,7 +558,7 @@
                     const result = await response.json();
                     console.log('响应数据:', result);
 
-                    if (result.success) {
+                    if (result.code === 200) {
                         // 保存token和用户信息
                         localStorage.setItem('token', result.data.token);
                         localStorage.setItem('username', result.data.username);

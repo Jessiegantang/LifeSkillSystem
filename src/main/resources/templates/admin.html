@@ -1436,9 +1436,8 @@
                             status: status
                         })
                     })
-                    .then(response => response.json())
                     .then(result => {
-                        if (result.success) {
+                        if (result.code === 200) {
                             // 关闭模态框
                             document.getElementById('sensitive-word-modal').classList.remove('active');
 
@@ -1489,9 +1488,8 @@
                                 body: body.trim(),
                             })
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 // 关闭模态框
                                 document.getElementById('announcement-modal').classList.remove('active');
 
@@ -1530,9 +1528,8 @@
                                 status: '发布中'
                             })
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 // 关闭模态框
                                 document.getElementById('announcement-modal').classList.remove('active');
 
@@ -1593,9 +1590,8 @@
                             },
                             body: JSON.stringify(updateData)
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 // 关闭模态框
                                 document.getElementById('admin-modal').classList.remove('active');
 
@@ -1637,9 +1633,8 @@
                             },
                             body: JSON.stringify(adminData)
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 // 关闭模态框
                                 document.getElementById('admin-modal').classList.remove('active');
 
@@ -1749,7 +1744,9 @@
                 // 通过AJAX从后端获取统计数据
                 fetch('/admin/api/dashboard/stats')
                     .then(response => response.json())
-                    .then(data => {
+                    .then(result => {
+                        if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                        const data = result.data;
                         // 更新统计卡片
                         document.getElementById('user-count').textContent = data.userCount;
                         document.getElementById('content-count').textContent = data.contentCount;
@@ -1783,7 +1780,9 @@
                 // 通过AJAX从后端获取待审核内容数据
                 fetch('/admin/content-review?status=待审核')
                     .then(response => response.json())
-                    .then(data => {
+                    .then(result => {
+                        if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                        const data = result.data;
                         // 渲染表格内容
                         if (data.length === 0) {
                             tbody.innerHTML = `
@@ -1865,9 +1864,8 @@
                             fetch(`/admin/content/${contentId}/review?decision=通过`, {
                                 method: 'POST'
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`内容ID ${contentId} 已通过审核`);
                                     // 重新加载内容列表
                                     loadPendingContent();
@@ -1897,9 +1895,8 @@
                                 },
                                 body: JSON.stringify({ reason: reason })
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`内容ID ${contentId} 已被拒绝`);
                                     // 重新加载内容列表
                                     loadPendingContent();
@@ -1934,7 +1931,9 @@
                 // 通过AJAX从后端获取创作者申请数据
                 fetch(`/admin/creator-applications?status=${filter}`)
                     .then(response => response.json())
-                    .then(data => {
+                    .then(result => {
+                        if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                        const data = result.data;
                         if (data.length === 0) {
                             tbody.innerHTML = `
                                 <tr>
@@ -2017,9 +2016,8 @@
                             fetch(`/admin/creator-applications/${applicationId}/approve`, {
                                 method: 'POST'
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`申请ID ${applicationId} 已通过`);
                                     // 重新加载创作者申请列表
                                     loadCreatorApplications();
@@ -2045,9 +2043,8 @@
                             fetch(`/admin/creator-applications/${applicationId}/reject`, {
                                 method: 'POST'
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`申请ID ${applicationId} 已拒绝`);
                                     // 重新加载创作者申请列表
                                     loadCreatorApplications();
@@ -2103,7 +2100,9 @@
                 // 通过AJAX从后端获取内容数据
                 fetch(url)
                     .then(response => response.json())
-                    .then(data => {
+                    .then(result => {
+                        if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                        const data = result.data;
                         // 渲染表格内容
                         if (data.length === 0) {
                             tbody.innerHTML = `
@@ -2202,7 +2201,9 @@
                     }
                     return response.json();
                 })
-                .then(content => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取详情失败');
+                    const content = result.data;
                     // 填充模态框内容
                     document.getElementById('detail-title').textContent = content.title || '无标题';
                     document.getElementById('detail-category').textContent = content.category || '未分类';
@@ -2230,9 +2231,8 @@
                             fetch(`/admin/content/${contentId}/review?decision=通过`, {
                                 method: 'POST'
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`内容ID ${contentId} 已通过审核`);
                                     document.getElementById('content-detail-modal').classList.remove('active');
                                     // 刷新当前页面数据
@@ -2263,9 +2263,8 @@
                                 },
                                 body: JSON.stringify({ reason: reason })
                             })
-                            .then(response => response.json())
                             .then(result => {
-                                if (result.success) {
+                                if (result.code === 200) {
                                     alert(`内容ID ${contentId} 已拒绝审核`);
                                     document.getElementById('content-detail-modal').classList.remove('active');
                                     // 刷新当前页面数据
@@ -2312,9 +2311,8 @@
                         fetch(`/admin/content/${contentId}/review?decision=通过`, {
                             method: 'POST'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`内容ID ${contentId} 已通过审核`);
                                 // 重新加载内容列表
                                 loadContentData(getCurrentCategory());
@@ -2344,9 +2342,8 @@
                             },
                             body: JSON.stringify({ reason: reason })
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`内容ID ${contentId} 已被拒绝`);
                                 // 重新加载内容列表
                                 loadContentData(getCurrentCategory());
@@ -2371,9 +2368,8 @@
                         fetch(`/admin/content/${contentId}`, {
                             method: 'DELETE'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`内容ID ${contentId} 已删除`);
                                 // 重新加载内容列表
                                 loadContentData(getCurrentCategory());
@@ -2409,7 +2405,9 @@
             // 通过AJAX从后端获取用户数据
             fetch('/admin/users')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     // 渲染表格内容
                     if (data.length === 0) {
                         tbody.innerHTML = `
@@ -2509,7 +2507,9 @@
                             }
                             return response.json();
                         })
-                        .then(user => {
+                        .then(result => {
+                            if (result.code !== 200) throw new Error(result.message || '获取用户详情失败');
+                            const user = result.data;
                             // 填充查看模态框内容
                             document.getElementById('detail-title').textContent = '用户详情';
 
@@ -2577,9 +2577,8 @@
                         fetch(`/admin/users/${userId}/status?status=banned`, {
                             method: 'POST'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`用户ID ${userId} 已封禁`);
                                 // 重新加载用户列表
                                 loadUserData();
@@ -2605,9 +2604,8 @@
                         fetch(`/admin/users/${userId}/status?status=normal`, {
                             method: 'POST'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`用户ID ${userId} 已解封`);
                                 // 重新加载用户列表
                                 loadUserData();
@@ -2644,7 +2642,9 @@
             // 通过AJAX从后端获取敏感词数据
             fetch('/admin/sensitive-words')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     // 渲染表格内容
                     if (data.length === 0) {
                         tbody.innerHTML = `
@@ -2767,9 +2767,8 @@
                                 status: newStatus
                             })
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`敏感词ID ${wordId} 已${actionText}`);
                                 // 重新加载敏感词列表
                                 loadSensitiveWords();
@@ -2795,9 +2794,8 @@
                         fetch(`/admin/sensitive-words/${wordId}`, {
                             method: 'DELETE'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success) {
+                            if (result.code === 200) {
                                 alert(`敏感词ID ${wordId} 已删除`);
                                 // 重新加载敏感词列表
                                 loadSensitiveWords();
@@ -2831,7 +2829,9 @@
             // 通过AJAX从后端获取公告数据
             fetch('/admin/announcements')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     // 渲染表格内容
                     if (data.length === 0) {
                         tbody.innerHTML = `
@@ -2915,7 +2915,9 @@
                             }
                             return response.json();
                         })
-                        .then(announcement => {
+                        .then(result => {
+                            if (result.code !== 200) throw new Error(result.message || '获取公告详情失败');
+                            const announcement = result.data;
                             // 填充模态框内容
                             document.getElementById('detail-title').textContent = announcement.title || '无标题';
                             document.getElementById('detail-category').textContent = announcement.type || '系统公告';
@@ -2958,7 +2960,9 @@
                     // 通过AJAX从后端获取公告详情
                     fetch(`/admin/announcements/${announcementId}`)
                         .then(response => response.json())
-                        .then(announcement => {
+                        .then(result => {
+                            if (result.code !== 200) throw new Error(result.message || '获取公告详情失败');
+                            const announcement = result.data;
                             // 填充编辑表单
                             document.getElementById('announcement-title').value = announcement.title || '';
                             document.getElementById('announcement-type').value = announcement.type || '系统公告';
@@ -2988,9 +2992,8 @@
                         fetch(`/admin/announcements/${announcementId}`, {
                             method: 'DELETE'
                         })
-                        .then(response => response.json())
                         .then(result => {
-                            if (result.success || result === true) {  // 处理不同的响应格式
+                            if (result.code === 200) {  // 处理不同的响应格式
                                 alert('公告已删除');
                                 // 重新加载公告列表
                                 loadAnnouncements();
@@ -3012,7 +3015,9 @@
             // 通过AJAX从后端获取统计数据
             fetch('/admin/api/dashboard/stats')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     // 更新统计卡片
                     document.getElementById('stat-user-count').textContent = data.userCount || 0;
                     document.getElementById('stat-content-count').textContent = data.contentCount || 0;
@@ -3053,7 +3058,9 @@
             // 通过AJAX从后端获取分类分布数据
             fetch('/admin/api/category-distribution')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     if (data.length === 0) {
                         tbody.innerHTML = `
                             <tr>
@@ -3092,94 +3099,6 @@
                 });
         }
 
-        // 加载创作者申请
-        function loadCreatorApplications() {
-            const tbody = document.getElementById('application-body');
-            const filter = document.getElementById('application-filter').value || 'all';
-
-            // 显示加载状态
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="empty-state">
-                        <i class="fas fa-spinner fa-spin"></i>
-                        <p>数据加载中...</p>
-                    </td>
-                </tr>
-            `;
-
-            // 通过AJAX从后端获取创作者申请数据
-            fetch(`/admin/creator-applications?status=${filter}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.length === 0) {
-                        tbody.innerHTML = `
-                            <tr>
-                                <td colspan="7" class="empty-state">
-                                    <i class="fas fa-user-check"></i>
-                                    <p>暂无创作者申请</p>
-                                </td>
-                            </tr>
-                        `;
-                    } else {
-                        let html = '';
-                        data.forEach(application => {
-                            // 获取状态徽章
-                            let statusText = '';
-                            let statusClass = '';
-                            if (application.status === '待审核') {
-                                statusText = '待审核';
-                                statusClass = 'status-pending';
-                            } else if (application.status === '已通过') {
-                                statusText = '已通过';
-                                statusClass = 'status-published';
-                            } else if (application.status === '已拒绝') {
-                                statusText = '已拒绝';
-                                statusClass = 'status-violation';
-                            }
-
-                            html += `
-                                <tr>
-                                    <td>${application.applicationId || application.id || 0}</td>
-                                    <td>${application.userId || 0}</td>
-                                    <td>${application.username || application.userName || '未知用户'}</td>
-                                    <td>${application.type || '创作者申请'}</td>
-                                    <td>${application.applyTime ? application.applyTime.substring(0, 10) : '未知时间'}</td>
-                                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                                    <td>
-                                        <div class="action-buttons">
-                                            ${application.status === '待审核' ?
-                                            `<button class="action-btn approve" data-id="${application.applicationId || application.id || 0}" title="通过">
-                                                <i class="fas fa-check"></i>
-                                            </button>
-                                            <button class="action-btn reject" data-id="${application.applicationId || application.id || 0}" title="拒绝">
-                                                <i class="fas fa-times"></i>
-                                            </button>` :
-                                            `<span>-</span>`}
-                                        </div>
-                                    </td>
-                                </tr>
-                            `;
-                        });
-                        tbody.innerHTML = html;
-
-                        // 添加创作者申请操作事件监听器
-                        addCreatorApplicationActionListeners();
-                    }
-                })
-                .catch(error => {
-                    console.error('获取创作者申请数据失败:', error);
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="7" class="empty-state">
-                                <i class="fas fa-exclamation-triangle"></i>
-                                <p>数据加载失败，请稍后重试</p>
-                            </td>
-                        </tr>
-                    `;
-                });
-        }
-
-
         // 加载管理员数据
         function loadAdminData() {
             const tbody = document.getElementById('admin-body');
@@ -3197,7 +3116,9 @@
             // 通过AJAX从后端获取管理员数据
             fetch('/admin/admins')
                 .then(response => response.json())
-                .then(data => {
+                .then(result => {
+                    if (result.code !== 200) throw new Error(result.message || '获取数据失败');
+                    const data = result.data;
                     // 渲染表格内容
                     if (data.length === 0) {
                         tbody.innerHTML = `
@@ -3264,7 +3185,9 @@
                             }
                             return response.json();
                         })
-                        .then(admin => {
+                        .then(result => {
+                            if (result.code !== 200) throw new Error(result.message || '获取详情失败');
+                            const admin = result.data;
                             // 填充查看模态框内容
                             document.getElementById('detail-title').textContent = '管理员详情';
 
@@ -3331,12 +3254,12 @@
                         })
                         .then(response => response.json())
                         .then(result => {
-                            if (result) {
+                            if (result && result.code === 200) {
                                 alert('管理员已删除');
                                 // 重新加载管理员列表
                                 loadAdminData();
                             } else {
-                                alert('删除失败');
+                                alert('删除失败: ' + (result ? result.message : '未知原因'));
                             }
                         })
                         .catch(error => {

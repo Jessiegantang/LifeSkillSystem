@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.controller;
 import com.dbex.LifeSkillSystem.entity.*;
 import com.dbex.LifeSkillSystem.service.AdminService_new;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
+import com.dbex.LifeSkillSystem.common.Result;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,217 +63,223 @@ public class AdminController_new {
     // 管理员仪表板
     @GetMapping("/api/dashboard/stats")
     @ResponseBody
-    public Map<String, Object> getDashboardStats() {
-        return adminServiceNew.getDashboardStats();
+    public Result<?> getDashboardStats() {
+        try {
+            Map<String, Object> stats = adminServiceNew.getDashboardStats();
+            return Result.success("查询成功", stats);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 内容审核列表
     @GetMapping("/content-review")
     @ResponseBody
-    public List<ContentUser_view> getContentReviewbyStatus(
+    public Result<?> getContentReviewbyStatus(
             @RequestParam(required = false, defaultValue = "全部内容") String status,
             @RequestParam (required = false, defaultValue = "all-content") String category
     ) {
-        return adminServiceNew.getContentReviewbyStatus_con_user_view(status, category);
+        try {
+            List<ContentUser_view> list = adminServiceNew.getContentReviewbyStatus_con_user_view(status, category);
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
+
     //内容详情
     @GetMapping("/api/content/{contentId}")
     @ResponseBody
-    public ContentUser_view getContent(@PathVariable Long contentId) {
-        return adminServiceNew.getConbyConID_con_user_view(contentId);
+    public Result<?> getContent(@PathVariable Long contentId) {
+        try {
+            ContentUser_view view = adminServiceNew.getConbyConID_con_user_view(contentId);
+            return Result.success("查询成功", view);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
-    // 内容审核处理
-
 
     // 用户管理列表
     @GetMapping("/users")
     @ResponseBody
-    public List<Users> getUsers() {
-        return adminServiceNew.getUsers();
+    public Result<?> getUsers() {
+        try {
+            List<Users> list = adminServiceNew.getUsers();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 获取单个用户详情
     @GetMapping("/users/{userId}")
     @ResponseBody
-    public Users getUser(@PathVariable Long userId) {
-        return adminServiceNew.getUserById(userId);
+    public Result<?> getUser(@PathVariable Long userId) {
+        try {
+            Users user = adminServiceNew.getUserById(userId);
+            return Result.success("查询成功", user);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
-
-
 
     // 敏感词管理列表
     @GetMapping("/sensitive-words")
     @ResponseBody
-    public List<SensitiveWord> getSensitiveWords() {
-        return adminServiceNew.getSensitiveWords();
+    public Result<?> getSensitiveWords() {
+        try {
+            List<SensitiveWord> list = adminServiceNew.getSensitiveWords();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 公告管理列表
     @GetMapping("/announcements")
     @ResponseBody
-    public List<Announcement> getAnnouncements() {
-        return adminServiceNew.getAnnouncements();
+    public Result<?> getAnnouncements() {
+        try {
+            List<Announcement> list = adminServiceNew.getAnnouncements();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 获取单个公告详情
     @GetMapping("/announcements/{announcementId}")
     @ResponseBody
-    public Announcement getAnnouncement(@PathVariable Long announcementId) {
-        return adminServiceNew.getAnnouncementById(announcementId);
+    public Result<?> getAnnouncement(@PathVariable Long announcementId) {
+        try {
+            Announcement announcement = adminServiceNew.getAnnouncementById(announcementId);
+            return Result.success("查询成功", announcement);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 创作者申请列表
     @GetMapping("/creator-applications")
     @ResponseBody
-    public List<CreatorApplication> getCreatorApplications(@RequestParam(required = false, defaultValue = "all") String status) {
-        return adminServiceNew.getCreatorApplications(status);
+    public Result<?> getCreatorApplications(@RequestParam(required = false, defaultValue = "all") String status) {
+        try {
+            List<CreatorApplication> list = adminServiceNew.getCreatorApplications(status);
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 管理员管理列表
     @GetMapping("/admins")
     @ResponseBody
-    public List<Admin> getAdmins() {
-        return adminServiceNew.getAdmins();
+    public Result<?> getAdmins() {
+        try {
+            List<Admin> list = adminServiceNew.getAdmins();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 审核内容 - 通过或拒绝
     @PostMapping("/content/{contentId}/review")
     @ResponseBody
-    public Map<String, Object> reviewContent(@PathVariable Long contentId,
+    public Result<?> reviewContent(@PathVariable Long contentId,
                                            @RequestParam String decision,
                                            @RequestParam(required = false) Long adminId) {
         try {
             adminServiceNew.reviewContent(contentId, decision, adminId);
-
-            // 返回成功响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "内容审核处理成功");
-            return response;
+            return Result.success("内容审核处理成功", null);
         } catch (Exception e) {
-            // 返回失败响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
-
 
     // 删除内容
     @DeleteMapping("/content/{contentId}")
     @ResponseBody
-    public Map<String, Object> deleteContent(@PathVariable Long contentId) {
+    public Result<?> deleteContent(@PathVariable Long contentId) {
         try {
             boolean result = adminServiceNew.deleteContent(contentId);
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", result);
-            response.put("message", "内容删除成功");
-            return response;
+            if (result) {
+                return Result.success("内容删除成功", null);
+            } else {
+                return Result.error(400, "内容删除失败");
+            }
         } catch (Exception e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
 
     // 添加敏感词
     @PostMapping("/sensitive-words")
     @ResponseBody
-    public Map<String, Object> addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
+    public Result<?> addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
         try {
-            // 调用服务层添加敏感词
             boolean result = adminServiceNew.addSensitiveWord(sensitiveWord);
-
-            // 构造响应结果
-            Map<String, Object> response = new HashMap<>();
             if (result) {
-                response.put("success", true);
-                response.put("message", "敏感词添加成功");
-                response.put("data", sensitiveWord);
+                return Result.success("敏感词添加成功", sensitiveWord);
             } else {
-                response.put("success", false);
-                response.put("message", "敏感词添加失败");
+                return Result.error(400, "敏感词添加失败");
             }
-            return response;
         } catch (Exception e) {
-            // 异常处理
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", "添加敏感词时发生错误: " + e.getMessage());
-            return response;
+            return Result.error(500, "添加敏感词时发生错误: " + e.getMessage());
         }
     }
-
 
     // 删除敏感词
     @DeleteMapping("/sensitive-words/{wordId}")
     @ResponseBody
-    public Map<String, Object> deleteSensitiveWord(@PathVariable Long wordId) {
+    public Result<?> deleteSensitiveWord(@PathVariable Long wordId) {
         try {
             boolean result = adminServiceNew.deleteSensitiveWord(wordId);
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", result);
-            response.put("message", "敏感词删除成功");
-            return response;
+            if (result) {
+                return Result.success("敏感词删除成功", null);
+            } else {
+                return Result.error(400, "敏感词删除失败");
+            }
         } catch (Exception e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
+
     //启用/禁用敏感词
     @PostMapping("/sensitive-words/{wordId}/{nextStatus}")
     @ResponseBody
-    public Map<String, Object> changeSensitiveWordStatus(@PathVariable Long wordId, @PathVariable String nextStatus) {
+    public Result<?> changeSensitiveWordStatus(@PathVariable Long wordId, @PathVariable String nextStatus) {
         try {
             boolean result = adminServiceNew.changeSensitiveWordStatus(wordId, nextStatus);
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", result);
-            response.put("message", "敏感词状态修改成功");
-            return response;
+            if (result) {
+                return Result.success("敏感词状态修改成功", null);
+            } else {
+                return Result.error(400, "敏感词状态修改失败");
+            }
         } catch (Exception e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
 
     // 发布公告
     @PostMapping("/announcements")
     @ResponseBody
-    public Map<String, Object> createAnnouncement(@RequestBody Announcement announcement) {
+    public Result<?> createAnnouncement(@RequestBody Announcement announcement) {
         try {
-            // 设置默认值
             if (announcement.getStatus() == null || announcement.getStatus().isEmpty()) {
                 announcement.setStatus("发布中");
             }
-            // 调用服务层创建公告
             Announcement createdAnnouncement = adminServiceNew.createAnnouncement(announcement);
-
-            // 构造成功响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "公告发布成功");
-            response.put("data", createdAnnouncement);
-            return response;
+            return Result.success("公告发布成功", createdAnnouncement);
         } catch (Exception e) {
-            // 异常处理
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", "公告发布失败: " + e.getMessage());
-            return response;
+            return Result.error(500, "公告发布失败: " + e.getMessage());
         }
     }
-
 
     // 更新公告
     @PutMapping("/announcements/{announcementId}")
     @ResponseBody
-    public Map<String, Object> updateAnnouncement(@PathVariable Long announcementId, @RequestBody Announcement announcement) {
+    public Result<?> updateAnnouncement(@PathVariable Long announcementId, @RequestBody Announcement announcement) {
         if (announcement.getViews()==null){
             announcement.setViews(0);
         }
@@ -281,109 +288,98 @@ public class AdminController_new {
         }
         try {
             boolean result = adminServiceNew.updateAnnouncement(announcementId, announcement);
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", result);
             if (result) {
-                response.put("message", "公告更新成功");
+                return Result.success("公告更新成功", null);
             } else {
-                response.put("message", "公告更新失败");
+                return Result.error(400, "公告更新失败");
             }
-            return response;
         } catch (Exception e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
 
     // 删除公告
     @DeleteMapping("/announcements/{announcementId}")
     @ResponseBody
-    public boolean deleteAnnouncement(@PathVariable Long announcementId) {
-        return adminServiceNew.deleteAnnouncement(announcementId);
+    public Result<?> deleteAnnouncement(@PathVariable Long announcementId) {
+        try {
+            boolean result = adminServiceNew.deleteAnnouncement(announcementId);
+            if (result) {
+                return Result.success("公告删除成功", null);
+            } else {
+                return Result.error(400, "公告删除失败");
+            }
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
-    //统计数据加载
-//    @GetMapping("/api/statistic/stats")
-//    @ResponseBody
-//    puclic List<Statistic> getStatistics() {
-//        return null;
-//    }
 
     // 处理创作者申请
     @PostMapping("/creator-applications/{applicationId}/{decision}")
     @ResponseBody
-    public Map<String, Object> processCreatorApplication(@PathVariable Long applicationId,
+    public Result<?> processCreatorApplication(@PathVariable Long applicationId,
                                            @PathVariable String decision) {
         try {
             adminServiceNew.processCreatorApplication(applicationId, decision);
-
-            // 创建成功响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "创作者申请处理成功");
-            return response;
+            return Result.success("创作者申请处理成功", null);
         } catch (Exception e) {
-            // 创建失败响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
 
     // 添加管理员
     @PostMapping("/admins")
     @ResponseBody
-    public Map<String, Object> createAdmin(@RequestBody Admin admin) {
+    public Result<?> createAdmin(@RequestBody Admin admin) {
         try {
-            // 调用服务层创建管理员
             Admin createdAdmin = adminServiceNew.createAdmin(admin);
-
-            // 构造成功响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "管理员添加成功");
-            response.put("data", createdAdmin);
-            return response;
+            return Result.success("管理员添加成功", createdAdmin);
         } catch (Exception e) {
-            // 异常处理
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", "管理员添加失败: " + e.getMessage());
-            return response;
+            return Result.error(500, "管理员添加失败: " + e.getMessage());
         }
     }
 
     // 获取单个管理员详情
     @GetMapping("/admins/{adminId}")
     @ResponseBody
-    public Admin getAdmin(@PathVariable Long adminId) {
-        return adminServiceNew.getAdminById(adminId);
+    public Result<?> getAdmin(@PathVariable Long adminId) {
+        try {
+            Admin admin = adminServiceNew.getAdminById(adminId);
+            return Result.success("查询成功", admin);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 删除管理员
     @DeleteMapping("/admins/{adminId}")
     @ResponseBody
-    public boolean deleteAdmin(@PathVariable Long adminId) {
-        return adminServiceNew.deleteAdmin(adminId);
+    public Result<?> deleteAdmin(@PathVariable Long adminId) {
+        try {
+            boolean result = adminServiceNew.deleteAdmin(adminId);
+            if (result) {
+                return Result.success("管理员删除成功", null);
+            } else {
+                return Result.error(400, "管理员删除失败");
+            }
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     // 封禁/解封用户
     @PostMapping("/users/{userId}/status")
     @ResponseBody
-    public Map<String, Object> changeUserStatus(@PathVariable Long userId, @RequestParam String status) {
+    public Result<?> changeUserStatus(@PathVariable Long userId, @RequestParam String status) {
         try {
             boolean result = adminServiceNew.changeUserStatus(userId, status);
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", result);
-            response.put("message", "用户状态修改成功");
-            return response;
+            if (result) {
+                return Result.success("用户状态修改成功", null);
+            } else {
+                return Result.error(400, "用户状态修改失败");
+            }
         } catch (Exception e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return response;
+            return Result.error(500, e.getMessage());
         }
     }
 }

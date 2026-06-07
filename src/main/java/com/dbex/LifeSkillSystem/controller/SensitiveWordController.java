@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.SensitiveWord;
 import com.dbex.LifeSkillSystem.service.SensitiveWordService;
+import com.dbex.LifeSkillSystem.common.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,8 +26,13 @@ public class SensitiveWordController {
      * 请求方式: GET
      */
     @GetMapping("/list")
-    public List<SensitiveWord> getAllSensitiveWords() {
-        return sensitiveWordService.getAllWords();
+    public Result<?> getAllSensitiveWords() {
+        try {
+            List<SensitiveWord> list = sensitiveWordService.getAllWords();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -36,15 +42,19 @@ public class SensitiveWordController {
      * 参数示例: { "word": "笨蛋", "wordType": "其他", "status": "启用" }
      */
     @PostMapping("/add")
-    public String addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
+    public Result<?> addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
         if (sensitiveWord.getWord() == null || sensitiveWord.getWord().isEmpty()) {
-            return "敏感词不能为空";
+            return Result.error(400, "敏感词不能为空");
         }
-        boolean success = sensitiveWordService.addSensitiveWord(sensitiveWord);
-        if (success) {
-            return "添加成功";
-        } else {
-            return "添加失败，该词可能已存在";
+        try {
+            boolean success = sensitiveWordService.addSensitiveWord(sensitiveWord);
+            if (success) {
+                return Result.success("添加成功", null);
+            } else {
+                return Result.error(400, "添加失败，该词可能已存在");
+            }
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
         }
     }
 
@@ -54,9 +64,13 @@ public class SensitiveWordController {
      * 请求方式: DELETE (也可以用 POST)
      */
     @DeleteMapping("/delete/{wordId}")
-    public String deleteSensitiveWord(@PathVariable Long wordId) {
-        boolean success = sensitiveWordService.deleteSensitiveWord(wordId);
-        return success ? "删除成功" : "删除失败，ID可能不存在";
+    public Result<?> deleteSensitiveWord(@PathVariable Long wordId) {
+        try {
+            boolean success = sensitiveWordService.deleteSensitiveWord(wordId);
+            return success ? Result.success("删除成功", null) : Result.error(400, "删除失败，ID可能不存在");
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -66,9 +80,13 @@ public class SensitiveWordController {
      * 参数示例: { "wordId": 1, "word": "笨蛋", "wordType": "侮辱", "status": "禁用" }
      */
     @PutMapping("/update")
-    public String updateSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
-        boolean success = sensitiveWordService.updateSensitiveWord(sensitiveWord);
-        return success ? "修改成功" : "修改失败";
+    public Result<?> updateSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
+        try {
+            boolean success = sensitiveWordService.updateSensitiveWord(sensitiveWord);
+            return success ? Result.success("修改成功", null) : Result.error(400, "修改失败");
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -79,8 +97,12 @@ public class SensitiveWordController {
      * 参数(Query): ?text=你是笨蛋吗
      */
     @PostMapping("/test-filter")
-    public String testFilter(@RequestParam String text) {
-        String result = sensitiveWordService.filterText(text);
-        return "过滤前: " + text + "\n过滤后: " + result;
+    public Result<?> testFilter(@RequestParam String text) {
+        try {
+            String result = sensitiveWordService.filterText(text);
+            return Result.success("过滤成功", "过滤前: " + text + "\n过滤后: " + result);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 }

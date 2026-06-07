@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.controller;
 import com.dbex.LifeSkillSystem.entity.Users;
 import com.dbex.LifeSkillSystem.service.UsersService;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
+import com.dbex.LifeSkillSystem.common.Result;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +25,6 @@ public class UsersController {
     private JwtUtils jwtUtils;
 
     // ========== 页面路由 ==========
-
 
     /**
      * 登录页面
@@ -58,21 +58,17 @@ public class UsersController {
     // ========== API 接口 ==========
 
     /**
-     * 用户登录 API - 使用更灵活的方式
+     * 用户登录 API
      */
     @PostMapping("/api/login")
     @ResponseBody
-    public Map<String, Object> login(@RequestBody Map<String, String> loginData, HttpServletResponse response) {
-        Map<String, Object> responseMap = new HashMap<>();
-
+    public Result<?> login(@RequestBody Map<String, String> loginData, HttpServletResponse response) {
         String username = loginData.get("username");
         String password = loginData.get("password");
 
         if (username == null || password == null ||
                 username.trim().isEmpty() || password.trim().isEmpty()) {
-            responseMap.put("success", false);
-            responseMap.put("message", "用户名和密码不能为空");
-            return responseMap;
+            return Result.error(400, "用户名和密码不能为空");
         }
 
         try {
@@ -95,19 +91,13 @@ public class UsersController {
                 data.put("email", user.getEmail());
                 data.put("role", user.getRole());
 
-                responseMap.put("success", true);
-                responseMap.put("message", "登录成功");
-                responseMap.put("data", data);
+                return Result.success("登录成功", data);
             } else {
-                responseMap.put("success", false);
-                responseMap.put("message", "用户名或密码错误");
+                return Result.error(400, "用户名或密码错误");
             }
         } catch (RuntimeException e) {
-            responseMap.put("success", false);
-            responseMap.put("message", e.getMessage());
+            return Result.error(500, e.getMessage());
         }
-
-        return responseMap;
     }
 
     /**
@@ -115,9 +105,7 @@ public class UsersController {
      */
     @PostMapping("/api/register")
     @ResponseBody
-    public Map<String, Object> register(@RequestBody Map<String, String> registerData) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> register(@RequestBody Map<String, String> registerData) {
         String username = registerData.get("username");
         String password = registerData.get("password");
         String email = registerData.get("email");
@@ -125,33 +113,23 @@ public class UsersController {
 
         // 验证逻辑
         if (username == null || username.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "用户名不能为空");
-            return response;
+            return Result.error(400, "用户名不能为空");
         }
 
         if (password == null || password.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "密码不能为空");
-            return response;
+            return Result.error(400, "密码不能为空");
         }
 
         if (email == null || email.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "邮箱不能为空");
-            return response;
+            return Result.error(400, "邮箱不能为空");
         }
 
         if (!password.equals(confirmPassword)) {
-            response.put("success", false);
-            response.put("message", "两次输入的密码不一致");
-            return response;
+            return Result.error(400, "两次输入的密码不一致");
         }
 
         if (password.length() < 6) {
-            response.put("success", false);
-            response.put("message", "密码长度不能少于6位");
-            return response;
+            return Result.error(400, "密码长度不能少于6位");
         }
 
         Users user = new Users();
@@ -165,18 +143,13 @@ public class UsersController {
         boolean success = userService.register(user);
 
         if (success) {
-            response.put("success", true);
-            response.put("message", "注册成功，请登录");
-            response.put("data", Map.of(
+            return Result.success("注册成功，请登录", Map.of(
                     "userId", user.getUserId(),
                     "username", user.getUsername()
             ));
         } else {
-            response.put("success", false);
-            response.put("message", "用户名已存在");
+            return Result.error(400, "用户名已存在");
         }
-
-        return response;
     }
 
     /**
@@ -184,15 +157,11 @@ public class UsersController {
      */
     @GetMapping("/api/user/info")
     @ResponseBody
-    public Map<String, Object> getUserInfo(@RequestParam String username,
+    public Result<?> getUserInfo(@RequestParam String username,
                                            @RequestHeader(value = "Authorization", required = false) String token) {
-        Map<String, Object> response = new HashMap<>();
-
         // 验证token
         if (!isValidToken(token)) {
-            response.put("success", false);
-            response.put("message", "未登录或token无效");
-            return response;
+            return Result.error(401, "未登录或token无效");
         }
 
         Users user = userService.getUserInfo(username);
@@ -207,27 +176,18 @@ public class UsersController {
             data.put("accountStatus", user.getAccountStatus());
             data.put("registerTime", user.getRegisterTime());
 
-            response.put("success", true);
-            response.put("data", data);
+            return Result.success("查询成功", data);
         } else {
-            response.put("success", false);
-            response.put("message", "用户不存在");
+            return Result.error(404, "用户不存在");
         }
-
-        return response;
     }
 
     /**
-     * 修改密码接口 - 不依赖token
-     */
-    /**
-     * 修改密码接口 - 简化版，不依赖token，只验证原密码
+     * 修改密码接口
      */
     @PostMapping("/api/user/update-password")
     @ResponseBody
-    public Map<String, Object> updatePassword(@RequestBody Map<String, String> data) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> updatePassword(@RequestBody Map<String, String> data) {
         String username = data.get("username");
         String oldPassword = data.get("oldPassword");
         String newPassword = data.get("newPassword");
@@ -239,39 +199,27 @@ public class UsersController {
 
         // 验证输入
         if (username == null || username.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "用户名不能为空");
-            return response;
+            return Result.error(400, "用户名不能为空");
         }
 
         if (oldPassword == null || oldPassword.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "请输入当前密码");
-            return response;
+            return Result.error(400, "请输入当前密码");
         }
 
         if (newPassword == null || newPassword.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "请输入新密码");
-            return response;
+            return Result.error(400, "请输入新密码");
         }
 
         if (confirmPassword == null || confirmPassword.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "请确认新密码");
-            return response;
+            return Result.error(400, "请确认新密码");
         }
 
         if (!newPassword.equals(confirmPassword)) {
-            response.put("success", false);
-            response.put("message", "两次输入的新密码不一致");
-            return response;
+            return Result.error(400, "两次输入的新密码不一致");
         }
 
         if (newPassword.length() < 6) {
-            response.put("success", false);
-            response.put("message", "新密码长度不能少于6位");
-            return response;
+            return Result.error(400, "新密码长度不能少于6位");
         }
 
         try {
@@ -279,9 +227,7 @@ public class UsersController {
             Users user = userService.getUserInfo(username);
             if (user == null) {
                 System.out.println("用户不存在: " + username);
-                response.put("success", false);
-                response.put("message", "用户不存在");
-                return response;
+                return Result.error(404, "用户不存在");
             }
 
             System.out.println("数据库中用户信息: username=" + user.getUsername() +
@@ -294,34 +240,25 @@ public class UsersController {
                 System.out.println("密码验证失败: 输入的密码=" + oldPassword +
                         ", 数据库密码=" + user.getPassword() +
                         ", 是否相等=" + oldPassword.equals(user.getPassword()));
-                response.put("success", false);
-                response.put("message", "当前密码错误");
-                return response;
+                return Result.error(400, "当前密码错误");
             }
 
             // 如果用户账号状态异常
             if ("banned".equals(user.getAccountStatus())) {
-                response.put("success", false);
-                response.put("message", "账号已被封禁，无法修改密码");
-                return response;
+                return Result.error(403, "账号已被封禁，无法修改密码");
             }
 
             // 修改密码
             boolean isSuccess = userService.changePassword(username, oldPassword, newPassword);
 
             if (isSuccess) {
-                response.put("success", true);
-                response.put("message", "密码修改成功！请重新登录");
+                return Result.success("密码修改成功！请重新登录", null);
             } else {
-                response.put("success", false);
-                response.put("message", "修改失败，请稍后重试");
+                return Result.error(400, "修改失败，请稍后重试");
             }
         } catch (RuntimeException e) {
-            response.put("success", false);
-            response.put("message", "验证错误: " + e.getMessage());
+            return Result.error(500, "验证错误: " + e.getMessage());
         }
-
-        return response;
     }
 
     /**
@@ -329,13 +266,9 @@ public class UsersController {
      */
     @GetMapping("/api/user/current")
     @ResponseBody
-    public Map<String, Object> getCurrentUser(@RequestHeader(value = "Authorization", required = false) String token) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> getCurrentUser(@RequestHeader(value = "Authorization", required = false) String token) {
         if (!isValidToken(token)) {
-            response.put("success", false);
-            response.put("message", "未登录");
-            return response;
+            return Result.error(401, "未登录");
         }
 
         try {
@@ -351,40 +284,30 @@ public class UsersController {
                 data.put("role", user.getRole());
                 data.put("accountStatus", user.getAccountStatus());
 
-                response.put("success", true);
-                response.put("data", data);
+                return Result.success("查询成功", data);
             } else {
-                response.put("success", false);
-                response.put("message", "用户不存在");
+                return Result.error(404, "用户不存在");
             }
         } catch (Exception e) {
-            response.put("success", false);
-            response.put("message", "token解析失败");
+            return Result.error(500, "token解析失败");
         }
-
-        return response;
     }
+
     /**
      * 获取当前登录用户信息（通过token）
      */
     @GetMapping("/api/user/current-info")
     @ResponseBody
-    public Map<String, Object> getCurrentUserInfo(@RequestHeader(value = "Authorization", required = false) String token) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> getCurrentUserInfo(@RequestHeader(value = "Authorization", required = false) String token) {
         if (token == null || token.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "未登录");
-            return response;
+            return Result.error(401, "未登录");
         }
 
         try {
             // 使用 jwtUtils 解析 token 获取用户 ID
             Long userId = jwtUtils.getUserIdFromToken(token);
             if (userId == null) {
-                response.put("success", false);
-                response.put("message", "token格式错误或已过期");
-                return response;
+                return Result.error(401, "token格式错误或已过期");
             }
 
             Users user = userService.getUserById(userId);
@@ -399,35 +322,25 @@ public class UsersController {
                 data.put("accountStatus", user.getAccountStatus());
                 data.put("registerTime", user.getRegisterTime());
 
-                response.put("success", true);
-                response.put("data", data);
+                return Result.success("查询成功", data);
             } else {
-                response.put("success", false);
-                response.put("message", "用户不存在");
+                return Result.error(404, "用户不存在");
             }
 
         } catch (Exception e) {
-            response.put("success", false);
-            response.put("message", "获取用户信息失败: " + e.getMessage());
+            return Result.error(500, "获取用户信息失败: " + e.getMessage());
         }
-
-        return response;
     }
+
     /**
      * 检查用户名是否已存在
      */
     @GetMapping("/api/user/check-username")
     @ResponseBody
-    public Map<String, Object> checkUsername(@RequestParam String username) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> checkUsername(@RequestParam String username) {
         boolean exists = userService.isUsernameExists(username);
-
-        response.put("success", true);
-        response.put("exists", exists);
-        response.put("message", exists ? "用户名已存在" : "用户名可用");
-
-        return response;
+        Map<String, Object> data = Map.of("exists", exists);
+        return Result.success(exists ? "用户名已存在" : "用户名可用", data);
     }
 
     // ========== 辅助方法 ==========

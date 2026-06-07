@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.CreatorApplication;
 import com.dbex.LifeSkillSystem.service.CreatorApplicationService;
+import com.dbex.LifeSkillSystem.common.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,16 +27,16 @@ public class CreatorApplicationController {
      * 参数(JSON): { "userId": 1, "type": "美食达人" }
      */
     @PostMapping("/submit")
-    public String submitApplication(@RequestBody CreatorApplication application) {
+    public Result<?> submitApplication(@RequestBody CreatorApplication application) {
         try {
             boolean success = creatorApplicationService.submitApplication(application);
             if (success) {
-                return "申请提交成功，请等待审核";
+                return Result.success("申请提交成功，请等待审核", null);
             } else {
-                return "申请提交失败";
+                return Result.error(400, "申请提交失败");
             }
         } catch (Exception e) {
-            return "发生错误: " + e.getMessage();
+            return Result.error(500, "发生错误: " + e.getMessage());
         }
     }
 
@@ -45,8 +46,13 @@ public class CreatorApplicationController {
      * URL: /api/creator-applications/user/1
      */
     @GetMapping("/user/{userId}")
-    public List<CreatorApplication> getUserApplications(@PathVariable Long userId) {
-        return creatorApplicationService.getUserApplications(userId);
+    public Result<?> getUserApplications(@PathVariable Long userId) {
+        try {
+            List<CreatorApplication> list = creatorApplicationService.getUserApplications(userId);
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -55,8 +61,13 @@ public class CreatorApplicationController {
      * URL: /api/creator-applications/pending
      */
     @GetMapping("/pending")
-    public List<CreatorApplication> getPendingApplications() {
-        return creatorApplicationService.getPendingApplications();
+    public Result<?> getPendingApplications() {
+        try {
+            List<CreatorApplication> list = creatorApplicationService.getPendingApplications();
+            return Result.success("查询成功", list);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -65,9 +76,13 @@ public class CreatorApplicationController {
      * URL: /api/creator-applications/approve/5  (5是申请ID)
      */
     @PostMapping("/approve/{applicationId}")
-    public String approveApplication(@PathVariable Long applicationId) {
-        boolean success = creatorApplicationService.approveApplication(applicationId);
-        return success ? "审核已通过" : "操作失败";
+    public Result<?> approveApplication(@PathVariable Long applicationId) {
+        try {
+            boolean success = creatorApplicationService.approveApplication(applicationId);
+            return success ? Result.success("审核已通过", null) : Result.error(400, "操作失败");
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 
     /**
@@ -76,8 +91,12 @@ public class CreatorApplicationController {
      * URL: /api/creator-applications/reject/5
      */
     @PostMapping("/reject/{applicationId}")
-    public String rejectApplication(@PathVariable Long applicationId) {
-        boolean success = creatorApplicationService.rejectApplication(applicationId);
-        return success ? "申请已拒绝" : "操作失败";
+    public Result<?> rejectApplication(@PathVariable Long applicationId) {
+        try {
+            boolean success = creatorApplicationService.rejectApplication(applicationId);
+            return success ? Result.success("申请已拒绝", null) : Result.error(400, "操作失败");
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage());
+        }
     }
 }

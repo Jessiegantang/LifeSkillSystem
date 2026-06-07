@@ -2,18 +2,21 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.Content;
 import com.dbex.LifeSkillSystem.service.ContentService;
+import com.dbex.LifeSkillSystem.service.UsersService;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
+import com.dbex.LifeSkillSystem.common.Result;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
 @Controller
-@CrossOrigin
+@CrossOrigin(origins = "*")
 public class ContentController {
 
     @Autowired
@@ -29,19 +32,14 @@ public class ContentController {
 
     @PostMapping("/api/content")
     @ResponseBody
-    public Map<String, Object> create(@RequestBody Content content,
+    public Result<?> create(@RequestBody Content content,
                                       @RequestHeader(value = "Authorization", required = false) String token) {
 
         // 1. 从token中获取用户ID
         Long userId = getUserIdFromToken(token);
 
-        Map<String, Object> response = new HashMap<>();
-
         if (userId == null) {
-            response.put("success", false);
-            response.put("message", "用户未登录");
-            response.put("redirect_url", "/login");
-            return response;
+            return Result.error(401, "用户未登录");
         }
 
         // 2. 设置用户ID到内容中
@@ -57,50 +55,36 @@ public class ContentController {
 
         // 5. 返回 JSON
         if (savedContent != null) {
-            response.put("success", true);
-            response.put("content_id", savedContent.getContentId());
+            Map<String, Object> data = new HashMap<>();
+            data.put("content_id", savedContent.getContentId());
+            data.put("redirect_url", "/profile?refresh=true");
 
-            // 根据状态返回不同的消息
+            String message = "操作成功";
             if ("待审核".equals(savedContent.getStatus())) {
-                response.put("message", "内容已提交审核，请等待管理员审核");
+                message = "内容已提交审核，请等待管理员审核";
             } else if ("草稿".equals(savedContent.getStatus())) {
-                response.put("message", "草稿保存成功");
-            } else {
-                response.put("message", "操作成功");
+                message = "草稿保存成功";
             }
-
-            // 跳转到个人中心
-            response.put("redirect_url", "/profile?refresh=true");
+            return Result.success(message, data);
         } else {
-            response.put("success", false);
-            response.put("message", "保存失败，请稍后重试");
+            return Result.error(400, "保存失败，请稍后重试");
         }
-        return response;
     }
 
     @GetMapping("/api/content/list")
     @ResponseBody
-    public Map<String, Object> getMyContent(@RequestHeader(value = "Authorization", required = false) String token) {
+    public Result<?> getMyContent(@RequestHeader(value = "Authorization", required = false) String token) {
         // 1. 从token中获取用户ID
         Long userId = getUserIdFromToken(token);
 
-        Map<String, Object> response = new HashMap<>();
-
         if (userId == null) {
-            response.put("success", false);
-            response.put("message", "用户未登录");
-            return response;
+            return Result.error(401, "用户未登录");
         }
 
         // 2. 获取该用户的内容列表
         List<Content> contentList = contentService.getContentsByUserId(userId);
 
-        // 3. 返回结果
-        response.put("success", true);
-        response.put("data", contentList);
-        response.put("total", contentList.size());
-
-        // 4. 统计各种状态的数量
+        // 3. 统计各种状态的数量
         long draftCount = contentList.stream()
                 .filter(c -> "草稿".equals(c.getStatus()))
                 .count();
@@ -118,28 +102,27 @@ public class ContentController {
                 .mapToInt(c -> c.getViews() != null ? c.getViews() : 0)
                 .sum();
 
-        response.put("stats", Map.of(
+        Map<String, Object> data = new HashMap<>();
+        data.put("list", contentList);
+        data.put("total", contentList.size());
+        data.put("stats", Map.of(
                 "draftCount", draftCount,
                 "pendingCount", pendingCount,
                 "publishedCount", publishedCount,
                 "totalViews", totalViews
         ));
 
-        return response;
+        return Result.success("查询成功", data);
     }
 
     @GetMapping("/api/content/stats")
     @ResponseBody
-    public Map<String, Object> getUserContentStats(@RequestHeader(value = "Authorization", required = false) String token) {
-        Map<String, Object> response = new HashMap<>();
-
+    public Result<?> getUserContentStats(@RequestHeader(value = "Authorization", required = false) String token) {
         // 1. 从token中获取用户ID
         Long userId = getUserIdFromToken(token);
 
         if (userId == null) {
-            response.put("success", false);
-            response.put("message", "用户未登录");
-            return response;
+            return Result.error(401, "用户未登录");
         }
 
         // 2. 获取用户的所有内容
@@ -170,10 +153,7 @@ public class ContentController {
         stats.put("publishedCount", publishedCount);
         stats.put("totalViews", totalViews);
 
-        response.put("success", true);
-        response.put("data", stats);
-
-        return response;
+        return Result.success("查询成功", stats);
     }
 
     /**
