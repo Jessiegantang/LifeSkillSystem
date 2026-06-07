@@ -92,7 +92,9 @@ public class AnnouncementService {
 
         System.out.println("活跃公告列表缓存未命中，从数据库加载...");
         List<Announcement> announcements = announcementDao.findActive();
-        redisTemplate.opsForValue().set(key, announcements, 1, TimeUnit.HOURS);
+        // 写入 Redis 缓存，过期时间为 1 小时 + 随机秒数防雪崩
+        int randomSeconds = 3600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(301);
+        redisTemplate.opsForValue().set(key, announcements, randomSeconds, TimeUnit.SECONDS);
         return announcements;
     }
 

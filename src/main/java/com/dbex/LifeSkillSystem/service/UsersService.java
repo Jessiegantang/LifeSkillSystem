@@ -130,14 +130,16 @@ public class UsersService {
 
                     user = usersDao.findByUsername(username);
                     if (user != null) {
-                        redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
-                        redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, 1, TimeUnit.HOURS);
+                        int randomSeconds = 3600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(601);
+                        redisTemplate.opsForValue().set(key, user, randomSeconds, TimeUnit.SECONDS);
+                        redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, randomSeconds, TimeUnit.SECONDS);
                     } else {
                         // 缓存空值防止缓存穿透，TTL为5分钟
                         Users nullUser = new Users();
                         nullUser.setUserId(-1L);
                         nullUser.setUsername("null_placeholder");
-                        redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+                        int randomSeconds = 300 + java.util.concurrent.ThreadLocalRandom.current().nextInt(61);
+                        redisTemplate.opsForValue().set(key, nullUser, randomSeconds, TimeUnit.SECONDS);
                     }
                     return user;
                 } finally {
@@ -199,14 +201,16 @@ public class UsersService {
 
                     user = usersDao.findById(userId);
                     if (user != null) {
-                        redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
-                        redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, 1, TimeUnit.HOURS);
+                        int randomSeconds = 3600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(601);
+                        redisTemplate.opsForValue().set(key, user, randomSeconds, TimeUnit.SECONDS);
+                        redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, randomSeconds, TimeUnit.SECONDS);
                     } else {
                         // 缓存空值防止缓存穿透，TTL为5分钟
                         Users nullUser = new Users();
                         nullUser.setUserId(-1L);
                         nullUser.setUsername("null_placeholder");
-                        redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
+                        int randomSeconds = 300 + java.util.concurrent.ThreadLocalRandom.current().nextInt(61);
+                        redisTemplate.opsForValue().set(key, nullUser, randomSeconds, TimeUnit.SECONDS);
                     }
                     return user;
                 } finally {
@@ -275,12 +279,14 @@ public class UsersService {
                         profile.put("role", user.getRole());
                         profile.put("accountStatus", user.getAccountStatus());
                         profile.put("registerTime", user.getRegisterTime());
-                        redisTemplate.opsForValue().set(key, profile, 1, TimeUnit.HOURS);
+                        int randomSeconds = 3600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(601);
+                        redisTemplate.opsForValue().set(key, profile, randomSeconds, TimeUnit.SECONDS);
                     } else {
                         // 缓存空Map防止缓存穿透，TTL为5分钟
                         profile = new HashMap<>();
                         profile.put("isNullPlaceholder", true);
-                        redisTemplate.opsForValue().set(key, profile, 5, TimeUnit.MINUTES);
+                        int randomSeconds = 300 + java.util.concurrent.ThreadLocalRandom.current().nextInt(61);
+                        redisTemplate.opsForValue().set(key, profile, randomSeconds, TimeUnit.SECONDS);
                         return null;
                     }
                     return profile;

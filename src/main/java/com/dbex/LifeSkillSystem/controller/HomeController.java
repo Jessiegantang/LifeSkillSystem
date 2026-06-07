@@ -54,7 +54,8 @@ public class HomeController {
                         "数码科技", "效率提升", "手工创意", "理财消费"
                 };
                 allCategoriesList = Arrays.asList(defaultCategories);
-                redisTemplate.opsForValue().set(categoriesKey, allCategoriesList, 24, TimeUnit.HOURS);
+                int randomHours = 24 + java.util.concurrent.ThreadLocalRandom.current().nextInt(3); // 24~26小时随机
+                redisTemplate.opsForValue().set(categoriesKey, allCategoriesList, randomHours, TimeUnit.HOURS);
             }
             String[] allCategories = allCategoriesList.toArray(new String[0]);
 
@@ -123,9 +124,10 @@ public class HomeController {
                                     displayContents = processContentsForHomeDisplay(top4Contents);
                                 }
 
-                                // 写入 Redis 缓存，过期时间为 10 分钟
-                                redisTemplate.opsForValue().set(hotContentsKey, displayContents, 10, TimeUnit.MINUTES);
-                                redisTemplate.opsForValue().set(statsKey, statsSize, 10, TimeUnit.MINUTES);
+                                // 写入 Redis 缓存，过期时间为 10 分钟 + 随机秒数防雪崩
+                                int randomSeconds = 600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(181);
+                                redisTemplate.opsForValue().set(hotContentsKey, displayContents, randomSeconds, TimeUnit.SECONDS);
+                                redisTemplate.opsForValue().set(statsKey, statsSize, randomSeconds, TimeUnit.SECONDS);
                                 loadSuccess = true;
                                 break;
                             } finally {

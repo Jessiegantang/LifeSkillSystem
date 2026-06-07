@@ -105,8 +105,9 @@ public class ContentService {
         stats.put("publishedCount", publishedCount);
         stats.put("totalViews", totalViews);
 
-        // 写入 Redis 缓存，过期时间为 30 分钟
-        redisTemplate.opsForValue().set(key, stats, 30, TimeUnit.MINUTES);
+        // 写入 Redis 缓存，过期时间为 30 分钟 + 随机秒数防雪崩
+        int randomSeconds = 1800 + java.util.concurrent.ThreadLocalRandom.current().nextInt(301);
+        redisTemplate.opsForValue().set(key, stats, randomSeconds, TimeUnit.SECONDS);
         return stats;
     }
 
