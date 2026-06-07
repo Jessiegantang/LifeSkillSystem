@@ -152,9 +152,6 @@ public class UsersController {
         }
     }
 
-    /**
-     * 获取用户详细信息接口
-     */
     @GetMapping("/api/user/info")
     @ResponseBody
     public Result<?> getUserInfo(@RequestParam String username,
@@ -167,15 +164,7 @@ public class UsersController {
         Users user = userService.getUserInfo(username);
 
         if (user != null) {
-            // 不返回敏感信息如密码
-            Map<String, Object> data = new HashMap<>();
-            data.put("userId", user.getUserId());
-            data.put("username", user.getUsername());
-            data.put("email", user.getEmail());
-            data.put("role", user.getRole());
-            data.put("accountStatus", user.getAccountStatus());
-            data.put("registerTime", user.getRegisterTime());
-
+            Map<String, Object> data = userService.getUserProfile(user.getUserId());
             return Result.success("查询成功", data);
         } else {
             return Result.error(404, "用户不存在");
@@ -274,16 +263,9 @@ public class UsersController {
         try {
             // 解析token获取用户ID
             Long userId = getUserIdFromToken(token);
-            Users user = userService.getUserById(userId);
+            Map<String, Object> data = userService.getUserProfile(userId);
 
-            if (user != null) {
-                Map<String, Object> data = new HashMap<>();
-                data.put("userId", user.getUserId());
-                data.put("username", user.getUsername());
-                data.put("email", user.getEmail());
-                data.put("role", user.getRole());
-                data.put("accountStatus", user.getAccountStatus());
-
+            if (data != null) {
                 return Result.success("查询成功", data);
             } else {
                 return Result.error(404, "用户不存在");
@@ -310,18 +292,9 @@ public class UsersController {
                 return Result.error(401, "token格式错误或已过期");
             }
 
-            Users user = userService.getUserById(userId);
+            Map<String, Object> data = userService.getUserProfile(userId);
 
-            if (user != null) {
-                // 不返回敏感信息如密码
-                Map<String, Object> data = new HashMap<>();
-                data.put("userId", user.getUserId());
-                data.put("username", user.getUsername());
-                data.put("email", user.getEmail());
-                data.put("role", user.getRole());
-                data.put("accountStatus", user.getAccountStatus());
-                data.put("registerTime", user.getRegisterTime());
-
+            if (data != null) {
                 return Result.success("查询成功", data);
             } else {
                 return Result.error(404, "用户不存在");

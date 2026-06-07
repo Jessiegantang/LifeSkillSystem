@@ -125,33 +125,8 @@ public class ContentController {
             return Result.error(401, "用户未登录");
         }
 
-        // 2. 获取用户的所有内容
-        List<Content> contentList = contentService.getContentsByUserId(userId);
-
-        // 3. 统计各种状态
-        long draftCount = contentList.stream()
-                .filter(c -> "草稿".equals(c.getStatus()))
-                .count();
-
-        long pendingCount = contentList.stream()
-                .filter(c -> "待审核".equals(c.getStatus()))
-                .count();
-
-        long publishedCount = contentList.stream()
-                .filter(c -> "已发布".equals(c.getStatus()))
-                .count();
-
-        // 总浏览量
-        int totalViews = contentList.stream()
-                .mapToInt(c -> c.getViews() != null ? c.getViews() : 0)
-                .sum();
-
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("total", contentList.size());
-        stats.put("draftCount", draftCount);
-        stats.put("pendingCount", pendingCount);
-        stats.put("publishedCount", publishedCount);
-        stats.put("totalViews", totalViews);
+        // 2. 调用 Service 获取统计信息（该方法将使用缓存）
+        Map<String, Object> stats = contentService.getUserContentStats(userId);
 
         return Result.success("查询成功", stats);
     }

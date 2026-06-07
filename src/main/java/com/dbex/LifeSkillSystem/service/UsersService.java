@@ -9,8 +9,16 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.redis.core.RedisTemplate;
+import java.util.concurrent.TimeUnit;
+import java.util.Map;
+import java.util.HashMap;
+
 @Service
 public class UsersService {
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
     private UsersDao usersDao;
@@ -81,21 +89,89 @@ public class UsersService {
      * 获取用户详情 - 通过用户名
      */
     public Users getUserInfo(String username) {
-        return usersDao.findByUsername(username);
+        if (username == null || username.isEmpty()) return null;
+        String key = "user:info:username:" + username;
+        Users user = (Users) redisTemplate.opsForValue().get(key);
+        if (user != null) {
+            return user;
+        }
+        user = usersDao.findByUsername(username);
+        if (user != null) {
+            redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
+            redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, 1, TimeUnit.HOURS);
+        }
+        return user;
     }
 
     /**
      * 获取用户详情 - 通过用户ID
      */
     public Users getUserById(Long userId) {
-        return usersDao.findById(userId);
+        if (userId == null) return null;
+        String key = "user:info:id:" + userId;
+        Users user = (Users) redisTemplate.opsForValue().get(key);
+        if (user != null) {
+            return user;
+        }
+        user = usersDao.findById(userId);
+        if (user != null) {
+            redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
+            redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, 1, TimeUnit.HOURS);
+        }
+        return user;
+    }
+
+    /**
+     * 获取用户主页信息
+     */
+    public Map<String, Object> getUserProfile(Long userId) {
+        if (userId == null) return null;
+        String key = "user:profile:" + userId;
+        Map<String, Object> profile = (Map<String, Object>) redisTemplate.opsForValue().get(key);
+        if (profile != null) {
+            return profile;
+        }
+        Users user = getUserById(userId); // 会自动使用上面实现的缓存
+        if (user != null) {
+            profile = new HashMap<>();
+            profile.put("userId", user.getUserId());
+            profile.put("username", user.getUsername());
+            profile.put("email", user.getEmail());
+            profile.put("role", user.getRole());
+            profile.put("accountStatus", user.getAccountStatus());
+            profile.put("registerTime", user.getRegisterTime());
+            redisTemplate.opsForValue().set(key, profile, 1, TimeUnit.HOURS);
+        }
+        return profile;
+    }
+
+    /**
+     * 辅助清理用户缓存
+     */
+    private void clearUserCache(Long userId, String username) {
+        try {
+            if (userId != null) {
+                redisTemplate.delete("user:info:id:" + userId);
+                redisTemplate.delete("user:profile:" + userId);
+            }
+            if (username != null && !username.isEmpty()) {
+                redisTemplate.delete("user:info:username:" + username);
+            }
+            System.out.println("已清除用户缓存: id=" + userId + ", username=" + username);
+        } catch (Exception e) {
+            System.err.println("清除用户缓存失败: " + e.getMessage());
+        }
     }
 
     /**
      * 修改用户信息（完整信息）
      */
     public boolean updateUserInfo(Users user) {
-        return usersDao.update(user) > 0;
+        boolean success = usersDao.update(user) > 0;
+        if (success) {
+            clearUserCache(user.getUserId(), user.getUsername());
+        }
+        return success;
     }
 
     /**
@@ -109,7 +185,11 @@ public class UsersService {
         }
 
         // 2. 更新密码
-        return usersDao.updatePassword(username, passwordEncoder.encode(newPassword));
+        boolean success = usersDao.updatePassword(username, passwordEncoder.encode(newPassword));
+        if (success) {
+            clearUserCache(user.getUserId(), username);
+        }
+        return success;
     }
 
     /**
@@ -123,7 +203,12 @@ public class UsersService {
      * 管理员封禁/解封用户
      */
     public boolean changeUserStatus(Long userId, String status) {
-        return usersDao.updateStatus(userId, status) > 0;
+        Users user = usersDao.findById(userId);
+        boolean success = usersDao.updateStatus(userId, status) > 0;
+        if (success && user != null) {
+            clearUserCache(userId, user.getUsername());
+        }
+        return success;
     }
 
     /**
@@ -137,6 +222,16 @@ public class UsersService {
      * 删除用户
      */
     public boolean deleteUser(Long userId) {
-        return usersDao.delete(userId) > 0;
+        Users user = usersDao.findById(userId);
+        boolean success = usersDao.delete(userId) > 0;
+        if (success && user != null) {
+            clearUserCache(userId, user.getUsername());
+            try {
+                redisTemplate.delete("user:stats:" + userId);
+            } catch (Exception e) {
+                System.err.println("清除删除用户的统计缓存失败: " + e.getMessage());
+            }
+        }
+        return success;
     }
 }

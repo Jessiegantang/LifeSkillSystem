@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.Comparator;
 
 import org.springframework.data.redis.core.RedisTemplate;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class ContentService {
@@ -54,6 +55,7 @@ public class ContentService {
         int rows = contentDao.insert(content);
 
         if (rows > 0) {
+            clearUserStatsCache(content.getUserId());
             return content; // 返回包含 ID 的完整对象
         } else {
             return null; // 插入失败
@@ -69,8 +71,14 @@ public class ContentService {
      * 获取用户内容统计
      */
     public Map<String, Object> getUserContentStats(Long userId) {
-        Map<String, Object> stats = new HashMap<>();
+        if (userId == null) return null;
+        String key = "user:stats:" + userId;
+        Map<String, Object> stats = (Map<String, Object>) redisTemplate.opsForValue().get(key);
+        if (stats != null) {
+            return stats;
+        }
 
+        stats = new HashMap<>();
         List<Content> contentList = contentDao.findByUserId(userId);
 
         // 统计各种状态
@@ -97,6 +105,8 @@ public class ContentService {
         stats.put("publishedCount", publishedCount);
         stats.put("totalViews", totalViews);
 
+        // 写入 Redis 缓存，过期时间为 30 分钟
+        redisTemplate.opsForValue().set(key, stats, 30, TimeUnit.MINUTES);
         return stats;
     }
 
@@ -112,6 +122,7 @@ public class ContentService {
 
         content.setStatus("待审核");
         contentDao.update(content);
+        clearUserStatsCache(content.getUserId());
         return content;
     }
 
@@ -342,6 +353,17 @@ public class ContentService {
         }
     }
 
+    private void clearUserStatsCache(Long userId) {
+        if (userId != null) {
+            try {
+                redisTemplate.delete("user:stats:" + userId);
+                System.out.println("已清除用户统计缓存: " + userId);
+            } catch (Exception e) {
+                System.err.println("清除用户统计缓存失败 (" + userId + "): " + e.getMessage());
+            }
+        }
+    }
+
     // ========== 改 ==========
     @Transactional
     public Content updateContent(Long contentId, Content contentUpdate) {
@@ -378,6 +400,7 @@ public class ContentService {
         if (newCategory != null && !newCategory.equals(oldCategory)) {
             clearCategoryCache(newCategory);
         }
+        clearUserStatsCache(existingContent.getUserId());
 
         return existingContent;
     }
@@ -394,6 +417,7 @@ public class ContentService {
 
         // 清除缓存
         clearCategoryCache(category);
+        clearUserStatsCache(content.getUserId());
 
         return getContentById(contentId);
     }
@@ -406,6 +430,7 @@ public class ContentService {
             contentDao.incrementViews(contentId);
             // 清除缓存，以保证最热门内容和浏览量是最新状态
             clearCategoryCache(content.getCategory());
+            clearUserStatsCache(content.getUserId());
         }
         return getContentById(contentId);
     }
