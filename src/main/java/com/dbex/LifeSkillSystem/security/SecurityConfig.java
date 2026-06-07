@@ -27,7 +27,7 @@ public class SecurityConfig {
                 .requestMatchers("/", "/index", "/login", "/register", "/category-detail/**", "/detail/**", "/search/**", "/note/**",
                         "/profile", "/my", "/content/create", "/admin", "/admin/login", "/search", "/category/**").permitAll()
                 // Public REST API routes
-                .requestMatchers("/api/login", "/api/register", "/api/admin/login").permitAll()
+                .requestMatchers("/api/login", "/api/register", "/api/admin/login", "/api/mq/**").permitAll()
                 // Static resources
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                 // Role-based auth
