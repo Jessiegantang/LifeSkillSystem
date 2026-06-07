@@ -82,7 +82,11 @@ public class UsersService {
             user.setPassword(passwordEncoder.encode(user.getPassword()));
         }
 
-        return usersDao.insert(user) > 0;
+        boolean success = usersDao.insert(user) > 0;
+        if (success) {
+            clearUserCache(user.getUserId(), user.getUsername());
+        }
+        return success;
     }
 
     /**
@@ -93,12 +97,21 @@ public class UsersService {
         String key = "user:info:username:" + username;
         Users user = (Users) redisTemplate.opsForValue().get(key);
         if (user != null) {
+            if (Long.valueOf(-1L).equals(user.getUserId())) {
+                return null;
+            }
             return user;
         }
         user = usersDao.findByUsername(username);
         if (user != null) {
             redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
             redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, 1, TimeUnit.HOURS);
+        } else {
+            // 缓存空值防止缓存穿透，TTL为5分钟
+            Users nullUser = new Users();
+            nullUser.setUserId(-1L);
+            nullUser.setUsername("null_placeholder");
+            redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
         }
         return user;
     }
@@ -111,12 +124,21 @@ public class UsersService {
         String key = "user:info:id:" + userId;
         Users user = (Users) redisTemplate.opsForValue().get(key);
         if (user != null) {
+            if (Long.valueOf(-1L).equals(user.getUserId())) {
+                return null;
+            }
             return user;
         }
         user = usersDao.findById(userId);
         if (user != null) {
             redisTemplate.opsForValue().set(key, user, 1, TimeUnit.HOURS);
             redisTemplate.opsForValue().set("user:info:username:" + user.getUsername(), user, 1, TimeUnit.HOURS);
+        } else {
+            // 缓存空值防止缓存穿透，TTL为5分钟
+            Users nullUser = new Users();
+            nullUser.setUserId(-1L);
+            nullUser.setUsername("null_placeholder");
+            redisTemplate.opsForValue().set(key, nullUser, 5, TimeUnit.MINUTES);
         }
         return user;
     }
@@ -129,6 +151,9 @@ public class UsersService {
         String key = "user:profile:" + userId;
         Map<String, Object> profile = (Map<String, Object>) redisTemplate.opsForValue().get(key);
         if (profile != null) {
+            if (profile.containsKey("isNullPlaceholder")) {
+                return null;
+            }
             return profile;
         }
         Users user = getUserById(userId); // 会自动使用上面实现的缓存
@@ -141,6 +166,12 @@ public class UsersService {
             profile.put("accountStatus", user.getAccountStatus());
             profile.put("registerTime", user.getRegisterTime());
             redisTemplate.opsForValue().set(key, profile, 1, TimeUnit.HOURS);
+        } else {
+            // 缓存空Map防止缓存穿透，TTL为5分钟
+            profile = new HashMap<>();
+            profile.put("isNullPlaceholder", true);
+            redisTemplate.opsForValue().set(key, profile, 5, TimeUnit.MINUTES);
+            return null;
         }
         return profile;
     }
