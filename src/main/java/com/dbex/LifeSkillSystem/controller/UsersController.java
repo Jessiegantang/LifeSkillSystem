@@ -3,6 +3,8 @@ package com.dbex.LifeSkillSystem.controller;
 import com.dbex.LifeSkillSystem.entity.Users;
 import com.dbex.LifeSkillSystem.service.UsersService;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,20 +25,17 @@ public class UsersController {
 
     // ========== 页面路由 ==========
 
-    /**
-     * 首页
-     */
-    @GetMapping("/")
-    public String index() {
-        return "index";
-    }
 
     /**
      * 登录页面
      */
     @GetMapping("/login")
-    public String loginPage() {
+    public String loginPage(HttpServletResponse response) {
         System.out.println("👉 正在尝试跳转登录页...");
+        Cookie cookie = new Cookie("token", null);
+        cookie.setPath("/");
+        cookie.setMaxAge(0);
+        response.addCookie(cookie);
         return "login";
     }
 
@@ -63,17 +62,17 @@ public class UsersController {
      */
     @PostMapping("/api/login")
     @ResponseBody
-    public Map<String, Object> login(@RequestBody Map<String, String> loginData) {
-        Map<String, Object> response = new HashMap<>();
+    public Map<String, Object> login(@RequestBody Map<String, String> loginData, HttpServletResponse response) {
+        Map<String, Object> responseMap = new HashMap<>();
 
         String username = loginData.get("username");
         String password = loginData.get("password");
 
         if (username == null || password == null ||
                 username.trim().isEmpty() || password.trim().isEmpty()) {
-            response.put("success", false);
-            response.put("message", "用户名和密码不能为空");
-            return response;
+            responseMap.put("success", false);
+            responseMap.put("message", "用户名和密码不能为空");
+            return responseMap;
         }
 
         try {
@@ -83,6 +82,12 @@ public class UsersController {
                 // 生成token：格式为 token-userId-timestamp-random
                 String token = generateToken(user);
 
+                // Set token cookie
+                Cookie cookie = new Cookie("token", token);
+                cookie.setPath("/");
+                cookie.setMaxAge(86400); // 1 day
+                response.addCookie(cookie);
+
                 Map<String, Object> data = new HashMap<>();
                 data.put("token", token);
                 data.put("userId", user.getUserId());
@@ -90,19 +95,19 @@ public class UsersController {
                 data.put("email", user.getEmail());
                 data.put("role", user.getRole());
 
-                response.put("success", true);
-                response.put("message", "登录成功");
-                response.put("data", data);
+                responseMap.put("success", true);
+                responseMap.put("message", "登录成功");
+                responseMap.put("data", data);
             } else {
-                response.put("success", false);
-                response.put("message", "用户名或密码错误");
+                responseMap.put("success", false);
+                responseMap.put("message", "用户名或密码错误");
             }
         } catch (RuntimeException e) {
-            response.put("success", false);
-            response.put("message", e.getMessage());
+            responseMap.put("success", false);
+            responseMap.put("message", e.getMessage());
         }
 
-        return response;
+        return responseMap;
     }
 
     /**

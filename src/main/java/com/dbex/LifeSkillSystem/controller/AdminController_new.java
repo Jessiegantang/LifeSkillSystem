@@ -2,6 +2,9 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.*;
 import com.dbex.LifeSkillSystem.service.AdminService_new;
+import com.dbex.LifeSkillSystem.security.JwtUtils;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,6 +21,9 @@ public class AdminController_new {
     @Autowired
     private AdminService_new adminServiceNew;
 
+    @Autowired
+    private JwtUtils jwtUtils;
+
     @GetMapping
     public String adminPage(Model model) {
         return "admin"; // 返回 admin.html 模板
@@ -33,10 +39,19 @@ public class AdminController_new {
     @PostMapping("/login")
     public String login(@RequestParam String adminName, 
                        @RequestParam String password, 
+                       HttpServletResponse response,
                        Model model) {
         try {
             Admin admin = adminServiceNew.login(adminName, password);
             model.addAttribute("admin", admin);
+            
+            // Set token cookie
+            String token = jwtUtils.generateToken(admin.getAdminId(), admin.getAdminName(), "admin");
+            Cookie cookie = new Cookie("token", token);
+            cookie.setPath("/");
+            cookie.setMaxAge(86400); // 1 day
+            response.addCookie(cookie);
+
             return "redirect:/admin/dashboard"; // 登录成功跳转到仪表板
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());

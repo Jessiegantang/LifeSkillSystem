@@ -1677,19 +1677,22 @@
             });
 
             // 搜索功能
-            document.getElementById('search-input').addEventListener('keyup', function(e) {
-                if (e.key === 'Enter') {
-                    const query = this.value.toLowerCase();
-                    if (query) {
-                        // 根据当前页面执行搜索
-                        if (currentSection === 'content-review') {
-                            searchContent(query);
-                        } else if (currentSection === 'user-management') {
-                            searchUsers(query);
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('keyup', function(e) {
+                    if (e.key === 'Enter') {
+                        const query = this.value.toLowerCase();
+                        if (query) {
+                            // 根据当前页面执行搜索
+                            if (currentSection === 'content-review') {
+                                searchContent(query);
+                            } else if (currentSection === 'user-management') {
+                                searchUsers(query);
+                            }
                         }
                     }
-                }
-            });
+                });
+            }
         }
 
         // 切换内容区域

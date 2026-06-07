@@ -3,6 +3,8 @@ package com.dbex.LifeSkillSystem.controller;
 import com.dbex.LifeSkillSystem.entity.Admin;
 import com.dbex.LifeSkillSystem.service.AdminService;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -76,13 +78,21 @@ public class AdminController {
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestParam String adminName,
-            @RequestParam String password) {
+            @RequestParam String password,
+            HttpServletResponse response) {
         try {
             Admin admin = adminService.login(adminName, password);
             Map<String, Object> data = new HashMap<>();
             data.put("admin", admin);
             String token = jwtUtils.generateToken(admin.getAdminId(), admin.getAdminName(), "admin");
             data.put("token", token);
+
+            // Set token cookie
+            Cookie cookie = new Cookie("token", token);
+            cookie.setPath("/");
+            cookie.setMaxAge(86400); // 1 day
+            response.addCookie(cookie);
+
             return ResponseEntity.ok(createResponse(true, "登录成功", data));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
