@@ -31,6 +31,11 @@ public class RabbitMQConfig {
     public static final String NOTIFICATION_QUEUE = "message.notification.queue";
     public static final String NOTIFICATION_ROUTING_KEY = "system.notify";
 
+    // --- Operation Log Business Queues and Exchanges ---
+    public static final String OPERATION_LOG_EXCHANGE = "operation.log.exchange";
+    public static final String OPERATION_LOG_QUEUE = "operation.log.queue";
+    public static final String OPERATION_LOG_ROUTING_KEY = "admin.operation.log";
+
     // --- Message Converter for JSON ---
     @Bean
     public MessageConverter messageConverter() {
@@ -109,5 +114,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding notificationBinding(Queue notificationQueue, DirectExchange notificationDirectExchange) {
         return BindingBuilder.bind(notificationQueue).to(notificationDirectExchange).with(NOTIFICATION_ROUTING_KEY);
+    }
+
+    // --- Operation Log Business Declarations ---
+    @Bean
+    public DirectExchange operationLogExchange() {
+        return new DirectExchange(OPERATION_LOG_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue operationLogQueue() {
+        return new Queue(OPERATION_LOG_QUEUE, true);
+    }
+
+    @Bean
+    public Binding operationLogBinding(Queue operationLogQueue, DirectExchange operationLogExchange) {
+        return BindingBuilder.bind(operationLogQueue).to(operationLogExchange).with(OPERATION_LOG_ROUTING_KEY);
     }
 }

@@ -43,6 +43,28 @@ public class DbSetupTest {
     }
 
     @Test
+    public void setupOperationLogTable() {
+        String sql = "CREATE TABLE IF NOT EXISTS operation_log (" +
+                     "log_id BIGSERIAL PRIMARY KEY, " +
+                     "operator VARCHAR(100) NOT NULL, " +
+                     "operation_time TIMESTAMP NOT NULL, " +
+                     "interface_path VARCHAR(255) NOT NULL, " +
+                     "operation_type VARCHAR(100) NOT NULL, " +
+                     "request_params TEXT, " +
+                     "execution_result TEXT" +
+                     ")";
+
+        System.out.println("[DbSetupTest] Starting operation_log table creation DDL...");
+        try {
+            jdbcTemplate.execute(sql);
+            System.out.println("[DbSetupTest] OperationLog table created successfully or already exists!");
+        } catch (Exception e) {
+            System.err.println("[DbSetupTest] Failed to create operation_log table. Exception: " + e.getMessage());
+            throw e;
+        }
+    }
+
+    @Test
     public void inspectContentTable() {
         System.out.println("[DbSetupTest] Inspecting content table triggers...");
         try {

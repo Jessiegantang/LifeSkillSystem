@@ -3,6 +3,7 @@ package com.dbex.LifeSkillSystem.controller;
 import com.dbex.LifeSkillSystem.entity.SensitiveWord;
 import com.dbex.LifeSkillSystem.service.SensitiveWordService;
 import com.dbex.LifeSkillSystem.common.Result;
+import com.dbex.LifeSkillSystem.mq.annotation.OperationLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,6 +43,7 @@ public class SensitiveWordController {
      * 参数示例: { "word": "笨蛋", "wordType": "其他", "status": "启用" }
      */
     @PostMapping("/add")
+    @OperationLog("添加敏感词")
     public Result<?> addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
         if (sensitiveWord.getWord() == null || sensitiveWord.getWord().isEmpty()) {
             return Result.error(400, "敏感词不能为空");
@@ -64,6 +66,7 @@ public class SensitiveWordController {
      * 请求方式: DELETE (也可以用 POST)
      */
     @DeleteMapping("/delete/{wordId}")
+    @OperationLog("删除敏感词")
     public Result<?> deleteSensitiveWord(@PathVariable Long wordId) {
         try {
             boolean success = sensitiveWordService.deleteSensitiveWord(wordId);
@@ -80,6 +83,7 @@ public class SensitiveWordController {
      * 参数示例: { "wordId": 1, "word": "笨蛋", "wordType": "侮辱", "status": "禁用" }
      */
     @PutMapping("/update")
+    @OperationLog("修改敏感词")
     public Result<?> updateSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
         try {
             boolean success = sensitiveWordService.updateSensitiveWord(sensitiveWord);

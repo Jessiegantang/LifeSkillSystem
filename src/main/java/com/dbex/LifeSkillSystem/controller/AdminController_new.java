@@ -4,6 +4,7 @@ import com.dbex.LifeSkillSystem.entity.*;
 import com.dbex.LifeSkillSystem.service.AdminService_new;
 import com.dbex.LifeSkillSystem.security.JwtUtils;
 import com.dbex.LifeSkillSystem.common.Result;
+import com.dbex.LifeSkillSystem.mq.annotation.OperationLog;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -186,6 +187,7 @@ public class AdminController_new {
     // 审核内容 - 通过或拒绝
     @PostMapping("/content/{contentId}/review")
     @ResponseBody
+    @OperationLog("审核内容")
     public Result<?> reviewContent(@PathVariable Long contentId,
                                            @RequestParam String decision,
                                            @RequestParam(required = false) Long adminId) {
@@ -200,6 +202,7 @@ public class AdminController_new {
     // 删除内容
     @DeleteMapping("/content/{contentId}")
     @ResponseBody
+    @OperationLog("删除内容")
     public Result<?> deleteContent(@PathVariable Long contentId) {
         try {
             boolean result = adminServiceNew.deleteContent(contentId);
@@ -216,6 +219,7 @@ public class AdminController_new {
     // 添加敏感词
     @PostMapping("/sensitive-words")
     @ResponseBody
+    @OperationLog("添加敏感词")
     public Result<?> addSensitiveWord(@RequestBody SensitiveWord sensitiveWord) {
         try {
             boolean result = adminServiceNew.addSensitiveWord(sensitiveWord);
@@ -232,6 +236,7 @@ public class AdminController_new {
     // 删除敏感词
     @DeleteMapping("/sensitive-words/{wordId}")
     @ResponseBody
+    @OperationLog("删除敏感词")
     public Result<?> deleteSensitiveWord(@PathVariable Long wordId) {
         try {
             boolean result = adminServiceNew.deleteSensitiveWord(wordId);
@@ -248,6 +253,7 @@ public class AdminController_new {
     //启用/禁用敏感词
     @PostMapping("/sensitive-words/{wordId}/{nextStatus}")
     @ResponseBody
+    @OperationLog("修改敏感词状态")
     public Result<?> changeSensitiveWordStatus(@PathVariable Long wordId, @PathVariable String nextStatus) {
         try {
             boolean result = adminServiceNew.changeSensitiveWordStatus(wordId, nextStatus);
@@ -370,6 +376,7 @@ public class AdminController_new {
     // 封禁/解封用户
     @PostMapping("/users/{userId}/status")
     @ResponseBody
+    @OperationLog("封禁/解封用户")
     public Result<?> changeUserStatus(@PathVariable Long userId, @RequestParam String status) {
         try {
             boolean result = adminServiceNew.changeUserStatus(userId, status);
