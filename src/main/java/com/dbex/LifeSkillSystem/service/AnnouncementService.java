@@ -7,11 +7,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+import org.springframework.data.redis.core.RedisTemplate;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import java.util.concurrent.TimeUnit;
+
 @Service
 public class AnnouncementService {
 
     @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
     private AnnouncementDao announcementDao;
+
+    // ========== 缓存清理辅助方法 ==========
+    private void clearActiveAnnouncementsCache() {
+        try {
+            redisTemplate.delete("announcement:active");
+            System.out.println("已清除活跃公告缓存");
+        } catch (Exception e) {
+            System.err.println("清除活跃公告缓存失败: " + e.getMessage());
+        }
+    }
 
     // ========== 增 ==========
     @Transactional
@@ -25,6 +46,7 @@ public class AnnouncementService {
         }
 
         announcementDao.insert(announcement);
+        clearActiveAnnouncementsCache();
         return announcement;
     }
 
@@ -32,12 +54,14 @@ public class AnnouncementService {
     @Transactional
     public boolean deleteAnnouncement(Long announcementId) {
         int result = announcementDao.deleteById(announcementId);
+        clearActiveAnnouncementsCache();
         return result > 0;
     }
 
     @Transactional
     public boolean deleteAnnouncements(List<Long> announcementIds) {
         int result = announcementDao.deleteBatch(announcementIds);
+        clearActiveAnnouncementsCache();
         return result > 0;
     }
 
@@ -55,7 +79,21 @@ public class AnnouncementService {
     }
 
     public List<Announcement> getActiveAnnouncements() {
-        return announcementDao.findActive();
+        String key = "announcement:active";
+        Object cached = redisTemplate.opsForValue().get(key);
+        if (cached != null) {
+            try {
+                System.out.println("活跃公告列表缓存命中！");
+                return objectMapper.convertValue(cached, new TypeReference<List<Announcement>>() {});
+            } catch (Exception e) {
+                System.err.println("解析缓存的活跃公告列表失败: " + e.getMessage());
+            }
+        }
+
+        System.out.println("活跃公告列表缓存未命中，从数据库加载...");
+        List<Announcement> announcements = announcementDao.findActive();
+        redisTemplate.opsForValue().set(key, announcements, 1, TimeUnit.HOURS);
+        return announcements;
     }
 
     public List<Announcement> getAnnouncementsByType(String type) {
@@ -100,6 +138,7 @@ public class AnnouncementService {
         }
 
 //        announcementDao.update(existingAnnouncement);
+        clearActiveAnnouncementsCache();
         return existingAnnouncement;
     }
 
@@ -109,12 +148,14 @@ public class AnnouncementService {
         if (result == 0) {
             throw new RuntimeException("更新失败，公告可能不存在");
         }
+        clearActiveAnnouncementsCache();
         return getAnnouncementById(announcementId);
     }
 
     @Transactional
     public Announcement incrementViews(Long announcementId) {
         announcementDao.incrementViews(announcementId);
+        clearActiveAnnouncementsCache();
         return getAnnouncementById(announcementId);
     }
 

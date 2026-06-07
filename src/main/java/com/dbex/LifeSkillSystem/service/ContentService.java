@@ -19,8 +19,13 @@ import java.util.stream.Collectors;
 import java.util.Collections;
 import java.util.Comparator;
 
+import org.springframework.data.redis.core.RedisTemplate;
+
 @Service
 public class ContentService {
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
     private ContentDao contentDao;
@@ -324,10 +329,24 @@ public class ContentService {
         return stats;
     }
 
+    // ========== 缓存清理辅助方法 ==========
+    private void clearCategoryCache(String category) {
+        if (category != null && !category.trim().isEmpty()) {
+            try {
+                redisTemplate.delete("home:hot_contents:" + category);
+                redisTemplate.delete("home:category_stats:" + category);
+                System.out.println("已清除分类缓存: " + category);
+            } catch (Exception e) {
+                System.err.println("清除分类缓存失败 (" + category + "): " + e.getMessage());
+            }
+        }
+    }
+
     // ========== 改 ==========
     @Transactional
     public Content updateContent(Long contentId, Content contentUpdate) {
         Content existingContent = getContentById(contentId);
+        String oldCategory = existingContent.getCategory();
 
         if (contentUpdate.getTitle() != null) {
             existingContent.setTitle(contentUpdate.getTitle());
@@ -352,15 +371,30 @@ public class ContentService {
         }
 
         contentDao.update(existingContent);
+
+        // 清除缓存
+        clearCategoryCache(oldCategory);
+        String newCategory = existingContent.getCategory();
+        if (newCategory != null && !newCategory.equals(oldCategory)) {
+            clearCategoryCache(newCategory);
+        }
+
         return existingContent;
     }
 
     @Transactional
     public Content updateContentStatus(Long contentId, String status) {
+        Content content = getContentById(contentId);
+        String category = content.getCategory();
+
         int result = contentDao.updateStatus(contentId, status);
         if (result == 0) {
             throw new RuntimeException("更新失败，内容可能不存在");
         }
+
+        // 清除缓存
+        clearCategoryCache(category);
+
         return getContentById(contentId);
     }
 
@@ -370,6 +404,8 @@ public class ContentService {
         // 只有已发布的内容才增加浏览量
         if ("已发布".equals(content.getStatus())) {
             contentDao.incrementViews(contentId);
+            // 清除缓存，以保证最热门内容和浏览量是最新状态
+            clearCategoryCache(content.getCategory());
         }
         return getContentById(contentId);
     }

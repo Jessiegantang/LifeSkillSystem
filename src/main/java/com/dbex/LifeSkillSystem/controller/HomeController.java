@@ -8,13 +8,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.*;
+import org.springframework.data.redis.core.RedisTemplate;
+import java.util.concurrent.TimeUnit;
 
 @Controller
 @RequestMapping("/")
 @CrossOrigin(origins = "*")
 public class HomeController {
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
     private ContentService contentService;
@@ -38,17 +42,23 @@ public class HomeController {
      * @param model 用于向页面传递数据
      * @return 显示index.html首页
      */
-// 在 indexPage 方法中修改分类处理部分
     @GetMapping({"", "/", "/index"})
     public String indexPage(Model model) {
         try {
-            // ========== 第一部分：系统所有分类 ==========
-            String[] allCategories = {
-                    "美食烹饪", "家居生活" , "健康养生", "交通出行",
-                    "数码科技", "效率提升", "手工创意", "理财消费"
-            };
+            // ========== 第一部分：系统所有分类 (Cache Aside) ==========
+            String categoriesKey = "home:categories";
+            List<String> allCategoriesList = (List<String>) redisTemplate.opsForValue().get(categoriesKey);
+            if (allCategoriesList == null) {
+                String[] defaultCategories = {
+                        "美食烹饪", "家居生活" , "健康养生", "交通出行",
+                        "数码科技", "效率提升", "手工创意", "理财消费"
+                };
+                allCategoriesList = Arrays.asList(defaultCategories);
+                redisTemplate.opsForValue().set(categoriesKey, allCategoriesList, 24, TimeUnit.HOURS);
+            }
+            String[] allCategories = allCategoriesList.toArray(new String[0]);
 
-            // ========== 第二部分：各个分类的热门内容 ==========
+            // ========== 第二部分：各个分类的热门内容 (Cache Aside) ==========
             Map<String, List<Map<String, Object>>> categoryHotContents = new HashMap<>();
             Map<String, Integer> categoryStats = new HashMap<>();
 
@@ -56,36 +66,45 @@ public class HomeController {
             System.out.println("=== 分类内容统计 ===");
 
             for (String category : allCategories) {
-                // 1. 获取该分类下的所有已发布内容
-                List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
+                String hotContentsKey = "home:hot_contents:" + category;
+                String statsKey = "home:category_stats:" + category;
 
-                // 2. 记录统计信息（重要：显示在日志中用于调试）
-                categoryStats.put(category, categoryContents.size());
-                System.out.println("分类 " + category + ": " + categoryContents.size() + " 条内容");
+                // 尝试从缓存中获取
+                List<Map<String, Object>> displayContents = (List<Map<String, Object>>) redisTemplate.opsForValue().get(hotContentsKey);
+                Integer statsSize = (Integer) redisTemplate.opsForValue().get(statsKey);
 
-                // 3. 处理显示内容
-                List<Map<String, Object>> displayContents;
+                if (displayContents == null || statsSize == null) {
+                    // 缓存未命中，从数据库获取
+                    List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
+                    statsSize = categoryContents.size();
+                    System.out.println("分类 " + category + " 缓存未命中，从数据库加载: " + statsSize + " 条内容");
 
-                if (categoryContents.isEmpty()) {
-                    // 如果没有内容，创建一个空列表
-                    displayContents = new ArrayList<>();
-                    System.out.println("  警告: 分类 " + category + " 没有内容！");
+                    if (categoryContents.isEmpty()) {
+                        displayContents = new ArrayList<>();
+                    } else {
+                        // 按浏览量从高到低排序，取前4个最热门的内容
+                        List<Content> top4Contents = categoryContents.stream()
+                                .sorted((c1, c2) -> {
+                                    int views1 = c1.getViews() != null ? c1.getViews() : 0;
+                                    int views2 = c2.getViews() != null ? c2.getViews() : 0;
+                                    return Integer.compare(views2, views1);  // 降序，热门在前
+                                })
+                                .limit(4)
+                                .toList();
+
+                        // 处理成适合首页显示的格式
+                        displayContents = processContentsForHomeDisplay(top4Contents);
+                    }
+
+                    // 写入 Redis 缓存，过期时间为 10 分钟
+                    redisTemplate.opsForValue().set(hotContentsKey, displayContents, 10, TimeUnit.MINUTES);
+                    redisTemplate.opsForValue().set(statsKey, statsSize, 10, TimeUnit.MINUTES);
                 } else {
-                    // 按浏览量从高到低排序，取前4个最热门的内容
-                    List<Content> top4Contents = categoryContents.stream()
-                            .sorted((c1, c2) -> {
-                                int views1 = c1.getViews() != null ? c1.getViews() : 0;
-                                int views2 = c2.getViews() != null ? c2.getViews() : 0;
-                                return Integer.compare(views2, views1);  // 降序，热门在前
-                            })
-                            .limit(4)
-                            .toList();
-
-                    // 4. 处理成适合首页显示的格式
-                    displayContents = processContentsForHomeDisplay(top4Contents);
+                    System.out.println("分类 " + category + " 缓存命中！");
                 }
 
                 categoryHotContents.put(category, displayContents);
+                categoryStats.put(category, statsSize);
             }
 
             // ========== 将数据添加到Model ==========
