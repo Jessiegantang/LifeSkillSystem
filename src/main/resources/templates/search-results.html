@@ -466,25 +466,25 @@
                     <div class="filter-group">
                         <h6>分类</h6>
                         <div class="filter-options" id="categoryFilters">
-                            <button type="button" class="filter-btn active">全部</button>
-                            <button type="button" class="filter-btn">美食烹饪</button>
-                            <button type="button" class="filter-btn">家居生活</button>
-                            <button type="button" class="filter-btn">健康养生</button>
-                            <button type="button" class="filter-btn">手工创意</button>
-                            <button type="button" class="filter-btn">交通出行</button>
-                            <button type="button" class="filter-btn">数码科技</button>
-                            <button type="button" class="filter-btn">效率提升</button>
-                            <button type="button" class="filter-btn">理财消费</button>
+                            <button type="button" class="filter-btn" th:classappend="${#strings.isEmpty(category) || category == '全部'} ? 'active'">全部</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '美食烹饪'} ? 'active'">美食烹饪</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '家居生活'} ? 'active'">家居生活</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '健康养生'} ? 'active'">健康养生</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '手工创意'} ? 'active'">手工创意</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '交通出行'} ? 'active'">交通出行</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '数码科技'} ? 'active'">数码科技</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '效率提升'} ? 'active'">效率提升</button>
+                            <button type="button" class="filter-btn" th:classappend="${category == '理财消费'} ? 'active'">理财消费</button>
                         </div>
                     </div>
                     
                     <div class="filter-group">
                         <h6>排序方式</h6>
                         <div class="filter-options" id="sortFilters">
-                            <button type="button" class="filter-btn active">最相关</button>
-                            <button type="button" class="filter-btn">最新发布</button>
-                            <button type="button" class="filter-btn">最多浏览</button>
-                            <button type="button" class="filter-btn">最多收藏</button>
+                            <button type="button" class="filter-btn" th:classappend="${sortBy == 'relevance'} ? 'active'">最相关</button>
+                            <button type="button" class="filter-btn" th:classappend="${sortBy == 'newest'} ? 'active'">最新发布</button>
+                            <button type="button" class="filter-btn" th:classappend="${sortBy == 'popular'} ? 'active'">最多浏览</button>
+                            <button type="button" class="filter-btn" th:classappend="${sortBy == 'likes'} ? 'active'">最多收藏</button>
                         </div>
                     </div>
                     
@@ -521,10 +521,10 @@
                     <div class="sort-options">
                         <span class="text-muted me-2">排序:</span>
                         <select class="sort-select" onchange="sortResults(this.value)">
-                            <option value="relevance">最相关</option>
-                            <option value="newest">最新发布</option>
-                            <option value="popular">最多浏览</option>
-                            <option value="likes">最多收藏</option>
+                            <option value="relevance" th:selected="${sortBy == 'relevance'}">最相关</option>
+                            <option value="newest" th:selected="${sortBy == 'newest'}">最新发布</option>
+                            <option value="popular" th:selected="${sortBy == 'popular'}">最多浏览</option>
+                            <option value="likes" th:selected="${sortBy == 'likes'}">最多收藏</option>
                         </select>
                     </div>
                 </div>
@@ -598,18 +598,20 @@
 
 
                 <!-- 分页 -->
-                <nav aria-label="搜索结果分页" class="mt-5">
+                <nav aria-label="搜索结果分页" class="mt-5" th:if="${totalPages > 1}">
                     <ul class="pagination">
-                        <li class="page-item">
-                            <a class="page-link" href="#" aria-label="上一页">
+                        <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled'">
+                            <a class="page-link" th:href="@{/api/search/content(keyword=${keyword}, page=${currentPage - 1}, sortBy=${sortBy}, category=${category})}" aria-label="上一页">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
-                        <li class="page-item"><a class="page-link active" href="#">1</a></li>
-                        <li class="page-item"><a class="page-link" href="#">2</a></li>
-                        <li class="page-item"><a class="page-link" href="#">3</a></li>
-                        <li class="page-item">
-                            <a class="page-link" href="#" aria-label="下一页">
+                        <li class="page-item" th:each="pageNum : ${pageNumbers}">
+                            <a class="page-link" th:classappend="${pageNum == currentPage} ? 'active'"
+                               th:href="@{/api/search/content(keyword=${keyword}, page=${pageNum}, sortBy=${sortBy}, category=${category})}"
+                               th:text="${pageNum}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled'">
+                            <a class="page-link" th:href="@{/api/search/content(keyword=${keyword}, page=${currentPage + 1}, sortBy=${sortBy}, category=${category})}" aria-label="下一页">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </li>
@@ -917,30 +919,35 @@
             
             // 筛选函数
             window.applyFilters = function() {
-                const category = document.querySelector('#categoryFilters .filter-btn.active').textContent;
-                const sort = document.querySelector('#sortFilters .filter-btn.active').textContent;
-                const difficulty = document.querySelector('#difficultyFilters .filter-btn.active')?.textContent || '全部';
+                const category = document.querySelector('#categoryFilters .filter-btn.active').textContent.trim();
+                const sortBtnText = document.querySelector('#sortFilters .filter-btn.active').textContent.trim();
+                let sortBy = 'relevance';
+                if (sortBtnText === '最新发布') {
+                    sortBy = 'newest';
+                } else if (sortBtnText === '最多浏览') {
+                    sortBy = 'popular';
+                } else if (sortBtnText === '最多收藏') {
+                    sortBy = 'likes';
+                }
                 
-                console.log('应用筛选:', { category, sort, difficulty });
-                // 实际应该重新加载搜索结果
-                alert('筛选已应用');
+                const keyword = document.querySelector('#searchInput').value.trim();
+                let targetCategory = category === '全部' ? '' : category;
+                
+                window.location.href = `/api/search/content?keyword=${encodeURIComponent(keyword)}&page=1&sortBy=${sortBy}&category=${encodeURIComponent(targetCategory)}`;
             };
             
             window.resetFilters = function() {
-                const allButtons = document.querySelectorAll('.filter-btn');
-                allButtons.forEach(btn => btn.classList.remove('active'));
-                
-                // 设置默认选中
-                document.querySelector('#categoryFilters .filter-btn:first-child').classList.add('active');
-                document.querySelector('#sortFilters .filter-btn:first-child').classList.add('active');
-                document.querySelector('#difficultyFilters .filter-btn:first-child').classList.add('active');
-                
-                console.log('筛选已重置');
+                const keyword = document.querySelector('#searchInput').value.trim();
+                window.location.href = `/api/search/content?keyword=${encodeURIComponent(keyword)}&page=1&sortBy=relevance&category=`;
             };
             
             window.sortResults = function(sortBy) {
-                console.log('排序方式:', sortBy);
-                // 实际应该重新加载排序后的结果
+                const categoryBtn = document.querySelector('#categoryFilters .filter-btn.active');
+                const category = categoryBtn ? categoryBtn.textContent.trim() : '全部';
+                let targetCategory = category === '全部' ? '' : category;
+                
+                const keyword = document.querySelector('#searchInput').value.trim();
+                window.location.href = `/api/search/content?keyword=${encodeURIComponent(keyword)}&page=1&sortBy=${sortBy}&category=${encodeURIComponent(targetCategory)}`;
             };
             
             // 初始化

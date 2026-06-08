@@ -1,64 +1,78 @@
 package com.dbex.LifeSkillSystem.service;
 
-import com.dbex.LifeSkillSystem.entity.SkillSearchView;
-import org.springframework.stereotype.Service;
-import com.dbex.LifeSkillSystem.Dao.SkillSearchViewDao;
-import com.dbex.LifeSkillSystem.service.SearchService;
+import com.dbex.LifeSkillSystem.entity.ContentDocument;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.SearchHit;
+import org.springframework.data.elasticsearch.core.SearchHits;
+import org.springframework.data.elasticsearch.core.query.StringQuery;
+import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 public class SearchServiceImpl implements SearchService {
 
     @Autowired
-    private SkillSearchViewDao skillSearchViewDao;
+    private ElasticsearchOperations elasticsearchOperations;
+
+    private String escapeJson(String input) {
+        if (input == null) return "";
+        return input.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
 
     @Override
-    public  List<Map<String, Object>>  SearchContent(String keyword) {
-        System.out.println("调用Dao搜索" + keyword);
-        List<SkillSearchView> searchResults = skillSearchViewDao.searchByKeyword(keyword);
-        if (searchResults.isEmpty()) {
-            Map<String, Object> emptyResult = new HashMap<>();
-            emptyResult.put("id", 0);
-            emptyResult.put("title", "未找到相关内容");
-            emptyResult.put("content", "请尝试其他关键词");
-            emptyResult.put("category", "无");
-            emptyResult.put("author", "系统");
-            emptyResult.put("views", 0);
-            return List.of(emptyResult);
+    public Page<ContentDocument> searchContent(String keyword, String category, String sortBy, int page, int size) {
+        // 1. Build Pageable with Sort
+        Sort sort = Sort.unsorted();
+        if ("newest".equalsIgnoreCase(sortBy)) {
+            sort = Sort.by(Sort.Direction.DESC, "reviewTime");
+        } else if ("popular".equalsIgnoreCase(sortBy) || "likes".equalsIgnoreCase(sortBy)) {
+            sort = Sort.by(Sort.Direction.DESC, "views");
         }
-        return searchResults.stream()
-                .map(view -> {
-                    Map<String, Object> resultMap = new HashMap<>();
+        
+        Pageable pageable = PageRequest.of(page - 1, size, sort);
 
-                    // 添加所有需要的信息
-                    resultMap.put("id", view.getContentId());  // 关键：用于跳转的ID
-                    resultMap.put("title", view.getTitle());
-                    resultMap.put("category", view.getCategory());
-                    resultMap.put("author", view.getUsername());
-                    resultMap.put("views", view.getViews());
-                    resultMap.put("review_time", view.getReviewTime());
+        // 2. Build JSON Query String
+        String status = "\u5df2\u53d1\u5e03"; // "已发布"
+        boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
+        boolean hasCategory = category != null && !category.trim().isEmpty() && !"\u5168\u90e8".equals(category.trim()); // "全部"
 
-                    // 处理预览内容
-                    String preview = view.getFormattedPreview() != null
-                            ? view.getFormattedPreview()
-                            : (view.getPreview() != null ? view.getPreview() : "");
-                    resultMap.put("preview", preview);
+        StringBuilder queryBuilder = new StringBuilder();
+        queryBuilder.append("{\"bool\": {\"must\": [");
+        queryBuilder.append("{\"term\": {\"status\": \"").append(escapeJson(status)).append("\"}}");
 
-//                     创建显示文本（可选，保持你原有的格式）
-//                    String displayText = "标题: " + view.getTitle() +
-//                            " | 分类: " + view.getCategory() +
-//                            " | 预览: " + preview +
-//                            " | 浏览量: " + view.getViews() +
-//                            " | 作者: " + view.getUsername();
-//                    resultMap.put("displayText", displayText);
+        if (hasCategory) {
+            queryBuilder.append(", {\"term\": {\"category\": \"").append(escapeJson(category.trim())).append("\"}}");
+        }
 
-                    return resultMap;
-                })
+        if (hasKeyword) {
+            queryBuilder.append(", {\"multi_match\": {");
+            queryBuilder.append("\"query\": \"").append(escapeJson(keyword.trim())).append("\", ");
+            queryBuilder.append("\"fields\": [\"title^2\", \"preview\"]");
+            queryBuilder.append("}}");
+        }
+
+        queryBuilder.append("]}}");
+
+        String jsonQuery = queryBuilder.toString();
+        System.out.println("[Search Debug] Executing StringQuery: " + jsonQuery);
+
+        StringQuery query = new StringQuery(jsonQuery);
+        query.setPageable(pageable);
+
+        // 3. Search and Map to Page
+        SearchHits<ContentDocument> searchHits = elasticsearchOperations.search(query, ContentDocument.class);
+        List<ContentDocument> content = searchHits.stream()
+                .map(SearchHit::getContent)
                 .collect(Collectors.toList());
+
+        return new PageImpl<>(content, pageable, searchHits.getTotalHits());
     }
 }

@@ -1,7 +1,8 @@
 package com.dbex.LifeSkillSystem.service;
-import java.util.List;
-import java.util.Map;
+
+import com.dbex.LifeSkillSystem.entity.ContentDocument;
+import org.springframework.data.domain.Page;
 
 public interface SearchService {
-    List<Map<String, Object>> SearchContent(String keyword);
+    Page<ContentDocument> searchContent(String keyword, String category, String sortBy, int page, int size);
 }
