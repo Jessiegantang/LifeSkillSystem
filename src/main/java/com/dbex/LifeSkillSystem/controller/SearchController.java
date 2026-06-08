@@ -166,4 +166,10 @@ public class SearchController {
         }
         return result;
     }
+
+    @GetMapping("/suggest")
+    @ResponseBody
+    public List<String> getSuggestions(@RequestParam String keyword) {
+        return searchService.getSuggestions(keyword);
+    }
 }

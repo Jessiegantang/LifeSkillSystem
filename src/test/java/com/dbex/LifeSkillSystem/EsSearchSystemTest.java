@@ -183,4 +183,30 @@ public class EsSearchSystemTest {
         assertThat(page1.getTotalElements()).isGreaterThanOrEqualTo(3L); // 至少有我们的3篇测试文章
         System.out.println("[Test] 分页检索校验成功！");
     }
+
+    @Test
+    public void testSearchSuggestions() {
+        // 1. 匹配前缀 "5分钟"，期望包含 "5分钟学会办公室拉伸操"
+        List<String> suggestions1 = searchService.getSuggestions("5\u5206\u949f"); // "5分钟"
+        assertThat(suggestions1).isNotEmpty();
+        assertThat(suggestions1.get(0)).contains("5\u5206\u949f");
+        
+        // 2. 匹配前缀 "如何"，期望包含 "如何在5分钟内煮出完美的温泉蛋" 和 "如何快速清洗空调滤网"
+        List<String> suggestions2 = searchService.getSuggestions("\u5982\u4f55"); // "如何"
+        assertThat(suggestions2).hasSize(2);
+        assertThat(suggestions2).contains(
+                "\u5982\u4f55\u57285\u5206\u949f\u5185\u716e\u51fa\u5b8c\u7f8e\u7684\u6e29\u6cc9\u86cb",
+                "\u5982\u4f55\u5feb\u901f\u6e05\u6d17\u7a7a\u8c03\u6ee4\u7f51"
+        );
+
+        // 3. 待审核的文章标题 ("未通过审核的文章") 不应该出现在建议列表中，因为其状态是 "待审核"
+        List<String> suggestionsPending = searchService.getSuggestions("\u672a\u901a\u8fc7"); // "未通过"
+        assertThat(suggestionsPending).isEmpty();
+        
+        // 4. 输入空值情况
+        List<String> emptySuggestions = searchService.getSuggestions("   ");
+        assertThat(emptySuggestions).isEmpty();
+        
+        System.out.println("[Test] 搜索建议（Autocomplete）功能单元测试校验成功！");
+    }
 }

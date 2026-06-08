@@ -19,6 +19,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.Collections;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,6 +30,9 @@ public class SearchServiceImpl implements SearchService {
 
     @Autowired
     private ElasticsearchOperations elasticsearchOperations;
+
+    @Autowired
+    private SearchStatsService searchStatsService;
 
     private String escapeJson(String input) {
         if (input == null) return "";
@@ -103,5 +110,65 @@ public class SearchServiceImpl implements SearchService {
                 .collect(Collectors.toList());
 
         return new PageImpl<>(content, pageable, searchHits.getTotalHits());
+    }
+
+    @Override
+    public List<String> getSuggestions(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        String trimmed = keyword.trim().toLowerCase();
+        Set<String> suggestionsSet = new LinkedHashSet<>();
+
+        // 1. 优先从 Redis 热门搜索词中匹配前缀
+        try {
+            List<Map<String, Object>> hotWords = searchStatsService.getHotSearchWords(100);
+            if (hotWords != null) {
+                for (Map<String, Object> item : hotWords) {
+                    if (item.get("word") == null) continue;
+                    String word = item.get("word").toString();
+                    if (word.toLowerCase().startsWith(trimmed)) {
+                        suggestionsSet.add(word);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[Search Debug] Failed to get suggestions from Redis hot words: " + e.getMessage());
+        }
+
+        // 2. 使用 ES 进行 match_phrase_prefix 匹配已发布的文章标题做补充
+        try {
+            String status = "已发布";
+            String escapeKeyword = escapeJson(trimmed);
+            String jsonQuery = "{\"bool\": {\"must\": [" +
+                    "{\"term\": {\"status\": \"" + escapeJson(status) + "\"}}," +
+                    "{\"match_phrase_prefix\": {\"title\": \"" + escapeKeyword + "\"}}" +
+                    "]}}";
+
+            StringQuery query = new StringQuery(jsonQuery);
+            query.setPageable(PageRequest.of(0, 10));
+
+            SearchHits<ContentDocument> searchHits = elasticsearchOperations.search(query, ContentDocument.class);
+            if (searchHits != null) {
+                searchHits.stream()
+                        .map(hit -> hit.getContent().getTitle())
+                        .filter(Objects::nonNull)
+                        .forEach(title -> {
+                            String shortTitle = title;
+                            if (shortTitle.length() > 25) {
+                                shortTitle = shortTitle.substring(0, 25);
+                            }
+                            suggestionsSet.add(shortTitle);
+                        });
+            }
+        } catch (Exception e) {
+            System.err.println("[Search Debug] Failed to get suggestions from Elasticsearch: " + e.getMessage());
+        }
+
+        // 3. 限制返回前 10 条
+        return suggestionsSet.stream()
+                .limit(10)
+                .collect(Collectors.toList());
     }
 }

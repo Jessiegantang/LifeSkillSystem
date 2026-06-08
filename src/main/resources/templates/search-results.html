@@ -456,6 +456,56 @@
         .history-tag .remove-history-btn:hover {
             color: #ef4444;
         }
+
+        /* 搜索建议浮层样式 */
+        .search-with-button {
+            position: relative; /* 确保下拉框以其为基准定位 */
+        }
+        
+        .search-suggest-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            z-index: 1050; /* 盖在卡片等元素上方 */
+            margin-top: 8px;
+            max-height: 350px;
+            overflow-y: auto;
+            display: none;
+            text-align: left;
+        }
+
+        .suggest-item {
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: background-color 0.2s;
+            text-decoration: none;
+        }
+
+        .suggest-item:hover,
+        .suggest-item.active {
+            background-color: rgba(0, 102, 255, 0.08);
+            color: var(--blue-primary);
+        }
+
+        .suggest-item i {
+            margin-right: 12px;
+            color: var(--text-gray);
+            font-size: 0.85rem;
+        }
+        
+        .suggest-item.active i {
+            color: var(--blue-primary);
+        }
     </style>
 </head>
 <body>
@@ -502,10 +552,11 @@
                         </span>
                         <input type="search" class="form-control border-start-0 search-box" name="keyword"
                                placeholder="搜索技能、攻略..." aria-label="搜索" id="searchInput"
-                               th:value="${keyword ?: ''}">
+                               th:value="${keyword ?: ''}" autocomplete="off">
                         <button class="btn btn-search" type="submit">
                             <i class="fas fa-search me-1"></i>搜索
                         </button>
+                        <div class="search-suggest-dropdown" id="navSuggestDropdown"></div>
                     </div>
                 </form>
                 
@@ -530,11 +581,12 @@
                                     <i class="fas fa-search text-muted"></i>
                                 </span>
                                 <input type="search" class="form-control border-start-0 search-box" name="keyword"
-                                       placeholder="搜索技能、攻略、教程..." aria-label="搜索"
-                                       th:value="${keyword ?: ''}">
+                                       placeholder="搜索技能、攻略、教程..." aria-label="搜索" id="mainSearchInput"
+                                       th:value="${keyword ?: ''}" autocomplete="off">
                                 <button class="btn btn-search" type="submit">
                                     <i class="fas fa-search me-1"></i>搜索
                                 </button>
+                                <div class="search-suggest-dropdown" id="mainSuggestDropdown"></div>
                             </div>
                         </form>
                     </div>
@@ -1287,6 +1339,167 @@
                 });
             }
             initHotAndHistory();
+            
+            // 初始化搜索建议功能
+            function initSearchSuggestions() {
+                setupAutocomplete('#searchInput', '#navSuggestDropdown');
+                setupAutocomplete('#mainSearchInput', '#mainSuggestDropdown');
+            }
+
+            // 对指定的 input 和 dropdown 进行 Autocomplete 绑定
+            function setupAutocomplete(inputSelector, dropdownSelector) {
+                const input = document.querySelector(inputSelector);
+                const dropdown = document.querySelector(dropdownSelector);
+                if (!input || !dropdown) return;
+
+                let debounceTimer = null;
+                let activeIndex = -1; // 键盘选择的索引
+
+                // 监听输入框的 input 事件 (防抖)
+                input.addEventListener('input', function() {
+                    clearTimeout(debounceTimer);
+                    activeIndex = -1;
+                    const query = input.value.trim();
+
+                    if (query.length === 0) {
+                        hideDropdown();
+                        return;
+                    }
+
+                    debounceTimer = setTimeout(() => {
+                        fetchSuggestions(query);
+                    }, 200); // 200ms 防抖
+                });
+
+                // 获取搜索建议列表
+                async function fetchSuggestions(query) {
+                    try {
+                        const response = await fetch(`/api/search/suggest?keyword=${encodeURIComponent(query)}`);
+                        if (response.ok) {
+                            const suggestions = await response.json();
+                            renderSuggestions(suggestions);
+                        } else {
+                            hideDropdown();
+                        }
+                    } catch (error) {
+                        console.error('获取搜索建议失败:', error);
+                        hideDropdown();
+                    }
+                }
+
+                // 渲染下拉建议菜单
+                function renderSuggestions(list) {
+                    if (!list || list.length === 0) {
+                        hideDropdown();
+                        return;
+                    }
+
+                    let html = '';
+                    list.forEach(item => {
+                        const query = input.value.trim();
+                        let highlightedText = item;
+                        try {
+                            const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                            highlightedText = item.replace(regex, '<strong>$1</strong>');
+                        } catch (e) {
+                            // fallback
+                        }
+
+                        html += `
+                            <div class="suggest-item" data-word="${item}">
+                                <i class="fas fa-search"></i>
+                                <span class="text-truncate">${highlightedText}</span>
+                            </div>
+                        `;
+                    });
+
+                    dropdown.innerHTML = html;
+                    dropdown.style.display = 'block';
+
+                    // 绑定下拉项点击事件
+                    const items = dropdown.querySelectorAll('.suggest-item');
+                    items.forEach((item, index) => {
+                        item.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            selectWord(item.getAttribute('data-word'));
+                        });
+                    });
+                }
+
+                function selectWord(word) {
+                    input.value = word;
+                    hideDropdown();
+                    const form = input.closest('form');
+                    if (form) {
+                        const token = localStorage.getItem('token');
+                        if (!token) {
+                            saveLocalHistory(word);
+                        }
+                        form.submit();
+                    }
+                }
+
+                function hideDropdown() {
+                    dropdown.style.display = 'none';
+                    dropdown.innerHTML = '';
+                    activeIndex = -1;
+                }
+
+                // 键盘控制逻辑
+                input.addEventListener('keydown', function(e) {
+                    const items = dropdown.querySelectorAll('.suggest-item');
+                    if (dropdown.style.display === 'none' || items.length === 0) {
+                        return;
+                    }
+
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        activeIndex++;
+                        if (activeIndex >= items.length) {
+                            activeIndex = 0;
+                        }
+                        updateActiveItem(items);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        activeIndex--;
+                        if (activeIndex < 0) {
+                            activeIndex = items.length - 1;
+                        }
+                        updateActiveItem(items);
+                    } else if (e.key === 'Enter') {
+                        if (activeIndex >= 0 && activeIndex < items.length) {
+                            e.preventDefault();
+                            selectWord(items[activeIndex].getAttribute('data-word'));
+                        } else {
+                            const token = localStorage.getItem('token');
+                            if (!token && input.value.trim() !== '') {
+                                saveLocalHistory(input.value.trim());
+                            }
+                        }
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        hideDropdown();
+                    }
+                });
+
+                function updateActiveItem(items) {
+                    items.forEach((item, index) => {
+                        if (index === activeIndex) {
+                            item.classList.add('active');
+                            item.scrollIntoView({ block: 'nearest' });
+                        } else {
+                            item.classList.remove('active');
+                        }
+                    });
+                }
+
+                document.addEventListener('click', function(e) {
+                    if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                        hideDropdown();
+                    }
+                });
+            }
+            initSearchSuggestions();
             
             // 卡片悬停效果
             document.addEventListener('mouseover', function(e) {

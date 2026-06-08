@@ -5,4 +5,5 @@ import org.springframework.data.domain.Page;
 
 public interface SearchService {
     Page<ContentDocument> searchContent(String keyword, String category, String sortBy, int page, int size);
+    java.util.List<String> getSuggestions(String keyword);
 }
