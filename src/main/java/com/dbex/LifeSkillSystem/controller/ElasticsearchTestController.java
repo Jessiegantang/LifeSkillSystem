@@ -1,11 +1,17 @@
 package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.common.Result;
+import com.dbex.LifeSkillSystem.entity.ContentDocument;
+import com.dbex.LifeSkillSystem.repository.ContentRepository;
 import com.dbex.LifeSkillSystem.service.ElasticsearchService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/test/es")
@@ -14,6 +20,12 @@ public class ElasticsearchTestController {
 
     @Autowired
     private ElasticsearchService elasticsearchService;
+
+    @Autowired
+    private ElasticsearchOperations elasticsearchOperations;
+
+    @Autowired
+    private ContentRepository contentRepository;
 
     /**
      * 测试 ES 连接 (Ping)
@@ -85,6 +97,69 @@ public class ElasticsearchTestController {
             return Result.success("文档获取成功", doc);
         } else {
             return Result.error(404, "文档未找到，索引: " + index + ", ID: " + id);
+        }
+    }
+
+    /**
+     * 初始化内容索引和 Mapping
+     * POST http://localhost:8888/api/test/es/content/init
+     */
+    @PostMapping("/content/init")
+    public Result<?> initContentIndex() {
+        try {
+            IndexOperations indexOps = elasticsearchOperations.indexOps(ContentDocument.class);
+            if (!indexOps.exists()) {
+                indexOps.create();
+                indexOps.putMapping(indexOps.createMapping(ContentDocument.class));
+                return Result.success("内容索引 life_skill_content 创建与 Mapping 配置成功", null);
+            }
+            return Result.success("内容索引 life_skill_content 已存在，无需初始化", null);
+        } catch (Exception e) {
+            return Result.error(500, "初始化内容索引失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 写入一条符合 ContentDocument 结构的测试数据
+     * POST http://localhost:8888/api/test/es/content/save-test
+     */
+    @PostMapping("/content/save-test")
+    public Result<?> saveTestContent() {
+        try {
+            ContentDocument doc = new ContentDocument(
+                1001L, 
+                2001L, 
+                "系统推荐", 
+                "5分钟极速学会健康西红柿炒鸡蛋", 
+                "西红柿炒鸡蛋，又名番茄炒蛋。是普通家庭里最常见的一道美味佳肴。本攻略教你如何在5分钟内学会最正宗的做法...", 
+                "美食烹饪", 
+                999, 
+                300, 
+                new Date(), 
+                "已发布"
+            );
+            ContentDocument savedDoc = contentRepository.save(doc);
+            return Result.success("测试文章文档写入成功", savedDoc);
+        } catch (Exception e) {
+            return Result.error(500, "测试文章文档写入失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 读取刚才写入的测试数据
+     * GET http://localhost:8888/api/test/es/content/get-test
+     */
+    @GetMapping("/content/get-test")
+    public Result<?> getTestContent() {
+        try {
+            Optional<ContentDocument> doc = contentRepository.findById(1001L);
+            if (doc.isPresent()) {
+                return Result.success("测试文章文档获取成功", doc.get());
+            } else {
+                return Result.error(404, "未找到测试文章文档 (ID: 1001)");
+            }
+        } catch (Exception e) {
+            return Result.error(500, "测试文章文档获取失败: " + e.getMessage());
         }
     }
 }
