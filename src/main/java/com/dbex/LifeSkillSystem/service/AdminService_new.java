@@ -5,6 +5,9 @@ import com.dbex.LifeSkillSystem.entity.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.dbex.LifeSkillSystem.mq.producer.RabbitProducer;
+import com.dbex.LifeSkillSystem.mq.message.EsSyncMessage;
+import com.dbex.LifeSkillSystem.config.RabbitMQConfig;
 
 import java.util.HashMap;
 import java.util.List;
@@ -15,6 +18,9 @@ public class AdminService_new {
 
     @Autowired
     private AdminDao adminDao;
+
+    @Autowired
+    private RabbitProducer rabbitProducer;
 
     @Autowired
     private ContentDao contentDao;
@@ -148,6 +154,7 @@ public class AdminService_new {
 
         // 同步更新排行榜
         leaderboardService.handleContentStatusChange(contentId, content.getUserId(), oldStatus, status, content.getViews() != null ? content.getViews() : 0);
+        sendEsSyncMessage("SAVE", contentId);
         return true;
     }
 
@@ -159,6 +166,7 @@ public class AdminService_new {
             if (result > 0) {
                 // 同步从排行榜中移除
                 leaderboardService.removeContent(contentId, content.getUserId(), content.getViews() != null ? content.getViews() : 0);
+                sendEsSyncMessage("DELETE", contentId);
                 return true;
             }
         }
@@ -336,5 +344,14 @@ public class AdminService_new {
     public boolean changeSensitiveWordStatus(Long wordId, String status){
         int result = sensitiveWordDao.updateStatus(wordId, status);
         return result > 0;
+    }
+
+    private void sendEsSyncMessage(String action, Long contentId) {
+        try {
+            System.out.println("[AdminService_new] 发送ES同步消息, ID: " + contentId + ", Action: " + action);
+            rabbitProducer.send(RabbitMQConfig.ES_SYNC_EXCHANGE, RabbitMQConfig.ES_SYNC_CONTENT_ROUTING_KEY, new EsSyncMessage(action, contentId));
+        } catch (Exception e) {
+            System.err.println("[AdminService_new] 发送ES同步消息失败, ID: " + contentId + ", 异常: " + e.getMessage());
+        }
     }
 }

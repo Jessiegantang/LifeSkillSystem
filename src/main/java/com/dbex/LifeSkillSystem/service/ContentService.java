@@ -4,6 +4,7 @@ import com.dbex.LifeSkillSystem.Dao.ContentDao;
 import com.dbex.LifeSkillSystem.entity.Content;
 import com.dbex.LifeSkillSystem.config.RabbitMQConfig;
 import com.dbex.LifeSkillSystem.mq.producer.RabbitProducer;
+import com.dbex.LifeSkillSystem.mq.message.EsSyncMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +68,7 @@ public class ContentService {
             if ("待审核".equals(content.getStatus())) {
                 sendAuditMessage(content.getContentId());
             }
+            sendEsSyncMessage("SAVE", content.getContentId());
             return content; // 返回包含 ID 的完整对象
         } else {
             return null; // 插入失败
@@ -136,6 +138,7 @@ public class ContentService {
         contentDao.update(content);
         clearUserStatsCache(content.getUserId());
         sendAuditMessage(contentId);
+        sendEsSyncMessage("SAVE", contentId);
         return content;
     }
 
@@ -417,7 +420,7 @@ public class ContentService {
         if ("待审核".equals(existingContent.getStatus())) {
             sendAuditMessage(contentId);
         }
-
+        sendEsSyncMessage("SAVE", contentId);
         return existingContent;
     }
 
@@ -438,7 +441,7 @@ public class ContentService {
 
         // 同步更新排行榜
         leaderboardService.handleContentStatusChange(contentId, content.getUserId(), oldStatus, status, content.getViews() != null ? content.getViews() : 0);
-
+        sendEsSyncMessage("SAVE", contentId);
         return getContentById(contentId);
     }
 
@@ -468,6 +471,15 @@ public class ContentService {
             rabbitProducer.send(RabbitMQConfig.CONTENT_TOPIC_EXCHANGE, RabbitMQConfig.CONTENT_AUDIT_ROUTING_KEY, contentId);
         } catch (Exception e) {
             System.err.println("[ContentService] 发送文章审核消息失败, ID: " + contentId + ", 异常: " + e.getMessage());
+        }
+    }
+
+    private void sendEsSyncMessage(String action, Long contentId) {
+        try {
+            System.out.println("[ContentService] 发送ES同步消息, ID: " + contentId + ", Action: " + action);
+            rabbitProducer.send(RabbitMQConfig.ES_SYNC_EXCHANGE, RabbitMQConfig.ES_SYNC_CONTENT_ROUTING_KEY, new EsSyncMessage(action, contentId));
+        } catch (Exception e) {
+            System.err.println("[ContentService] 发送ES同步消息失败, ID: " + contentId + ", 异常: " + e.getMessage());
         }
     }
 }

@@ -36,6 +36,11 @@ public class RabbitMQConfig {
     public static final String OPERATION_LOG_QUEUE = "operation.log.queue";
     public static final String OPERATION_LOG_ROUTING_KEY = "admin.operation.log";
 
+    // --- ES Synchronization Business Queues and Exchanges ---
+    public static final String ES_SYNC_EXCHANGE = "es.sync.exchange";
+    public static final String ES_SYNC_CONTENT_QUEUE = "es.sync.content.queue";
+    public static final String ES_SYNC_CONTENT_ROUTING_KEY = "es.sync.content";
+
     // --- Message Converter for JSON ---
     @Bean
     public MessageConverter messageConverter() {
@@ -130,5 +135,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding operationLogBinding(Queue operationLogQueue, DirectExchange operationLogExchange) {
         return BindingBuilder.bind(operationLogQueue).to(operationLogExchange).with(OPERATION_LOG_ROUTING_KEY);
+    }
+
+    // --- ES Synchronization Declarations ---
+    @Bean
+    public TopicExchange esSyncExchange() {
+        return new TopicExchange(ES_SYNC_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue esSyncContentQueue() {
+        return new Queue(ES_SYNC_CONTENT_QUEUE, true);
+    }
+
+    @Bean
+    public Binding esSyncContentBinding(Queue esSyncContentQueue, TopicExchange esSyncExchange) {
+        return BindingBuilder.bind(esSyncContentQueue).to(esSyncExchange).with(ES_SYNC_CONTENT_ROUTING_KEY);
     }
 }
