@@ -11,9 +11,14 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.StringQuery;
+import org.springframework.data.elasticsearch.core.query.HighlightQuery;
+import org.springframework.data.elasticsearch.core.query.highlight.Highlight;
+import org.springframework.data.elasticsearch.core.query.highlight.HighlightField;
+import org.springframework.data.elasticsearch.core.query.highlight.HighlightParameters;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -67,10 +72,34 @@ public class SearchServiceImpl implements SearchService {
         StringQuery query = new StringQuery(jsonQuery);
         query.setPageable(pageable);
 
+        // Build Highlight Parameters with HTML encoding for XSS safety
+        HighlightParameters parameters = new HighlightParameters.HighlightParametersBuilder()
+                .withPreTags("<em>")
+                .withPostTags("</em>")
+                .withEncoder("html")
+                .build();
+
+        Highlight highlight = new Highlight(
+                parameters,
+                List.of(new HighlightField("title"), new HighlightField("preview"))
+        );
+
+        query.setHighlightQuery(new HighlightQuery(highlight, ContentDocument.class));
+
         // 3. Search and Map to Page
         SearchHits<ContentDocument> searchHits = elasticsearchOperations.search(query, ContentDocument.class);
         List<ContentDocument> content = searchHits.stream()
-                .map(SearchHit::getContent)
+                .map(hit -> {
+                    ContentDocument doc = hit.getContent();
+                    Map<String, List<String>> highlightFields = hit.getHighlightFields();
+                    if (highlightFields.containsKey("title")) {
+                        doc.setTitle(String.join("...", highlightFields.get("title")));
+                    }
+                    if (highlightFields.containsKey("preview")) {
+                        doc.setPreview(String.join("...", highlightFields.get("preview")));
+                    }
+                    return doc;
+                })
                 .collect(Collectors.toList());
 
         return new PageImpl<>(content, pageable, searchHits.getTotalHits());

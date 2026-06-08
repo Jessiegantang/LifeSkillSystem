@@ -135,7 +135,14 @@ public class EsSearchSystemTest {
         assertThat(page.getContent()).hasSize(2);
         List<Long> ids = page.getContent().stream().map(ContentDocument::getContentId).toList();
         assertThat(ids).contains(TEST_ID_1, TEST_ID_3);
-        System.out.println("[Test] 关键词全文检索校验成功！");
+
+        // Verify highlight tags are present
+        for (ContentDocument doc : page.getContent()) {
+            System.out.println("[Test Debug] Highlighted Title: " + doc.getTitle());
+            System.out.println("[Test Debug] Highlighted Preview: " + doc.getPreview());
+            assertThat(doc.getTitle()).contains("<em>").contains("</em>");
+        }
+        System.out.println("[Test] 关键词全文检索及高亮标签校验成功！");
 
         // 2. 结合分类过滤检索："5分钟" 并在分类为 "美食烹饪" 下
         Page<ContentDocument> pageFilter = searchService.searchContent("5\u5206\u949f", "\u7f8e\u98df\u70f9\u996a", "relevance", 1, 10);
