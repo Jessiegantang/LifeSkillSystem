@@ -25,7 +25,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public page and action routes
                 .requestMatchers("/", "/index", "/login", "/register", "/category-detail/**", "/detail/**", "/search/**", "/note/**",
-                        "/profile", "/my", "/content/create", "/admin", "/admin/login", "/search", "/category/**").permitAll()
+                        "/profile", "/my", "/content/create", "/admin", "/admin/login", "/search", "/category/**", "/api/search/**").permitAll()
                 // Public REST API routes
                 .requestMatchers("/api/login", "/api/register", "/api/admin/login", "/api/mq/**").permitAll()
                 // Static resources

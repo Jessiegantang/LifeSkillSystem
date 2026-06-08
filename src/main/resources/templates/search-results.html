@@ -377,6 +377,85 @@
             border-radius: 4px;
             border: 1px solid rgba(255, 180, 0, 0.2);
         }
+
+        /* 热门搜索和历史卡片样式 */
+        .search-card {
+            border: none;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+            margin-bottom: 1.5rem;
+        }
+        
+        .hot-search-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .hot-search-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            transition: background-color 0.2s, transform 0.2s;
+            text-decoration: none;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+        }
+
+        .hot-search-item:hover {
+            background-color: #f1f5f9;
+            color: var(--blue-primary);
+            transform: translateX(4px);
+        }
+
+        .hot-rank-badge {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .hot-rank-1 { background-color: #ef4444; color: white; }
+        .hot-rank-2 { background-color: #f97316; color: white; }
+        .hot-rank-3 { background-color: #f59e0b; color: white; }
+        .hot-rank-other { background-color: #e2e8f0; color: var(--text-light); }
+
+        .history-tag {
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.2s;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .history-tag:hover {
+            background-color: #e2e8f0;
+            color: var(--blue-primary);
+        }
+
+        .history-tag .remove-history-btn {
+            margin-left: 8px;
+            color: var(--text-gray);
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: color 0.2s;
+        }
+
+        .history-tag .remove-history-btn:hover {
+            color: #ef4444;
+        }
     </style>
 </head>
 <body>
@@ -516,6 +595,37 @@
                     <button type="button" class="btn btn-outline-primary w-100 mt-2" onclick="resetFilters()">
                         <i class="fas fa-redo me-2"></i>重置筛选
                     </button>
+                </div>
+
+                <!-- 热门搜索卡片 -->
+                <div class="card mt-4 search-card">
+                    <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-fire text-danger me-2"></i>热门搜索
+                        </h6>
+                    </div>
+                    <div class="card-body pt-2">
+                        <div class="hot-search-list" id="hotSearchList">
+                            <div class="text-muted text-center py-3 small">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 搜索历史卡片 -->
+                <div class="card mt-4 search-card" id="searchHistoryCard" style="display: none;">
+                    <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-history text-primary me-2"></i>搜索历史
+                        </h6>
+                        <a href="javascript:void(0)" class="text-decoration-none text-muted small" onclick="clearHistory()" id="clearHistoryBtn">
+                            <i class="far fa-trash-alt me-1"></i>清空
+                        </a>
+                    </div>
+                    <div class="card-body pt-2">
+                        <div class="history-list d-flex flex-wrap gap-2" id="historyList">
+                            <!-- 动态加载 -->
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -963,8 +1073,220 @@
             
             // 初始化
             checkLoginStatus();
-            loadSearchResults();
             setupFilterButtons();
+            
+            // 快速搜索并跳转
+            window.quickSearch = function(keyword) {
+                const searchInput = document.querySelector('#searchInput');
+                if (searchInput) {
+                    searchInput.value = keyword;
+                }
+                const categoryBtn = document.querySelector('#categoryFilters .filter-btn.active');
+                const category = categoryBtn ? categoryBtn.textContent.trim() : '全部';
+                let targetCategory = category === '全部' ? '' : category;
+                
+                // 如果是未登录，在前端记录本地历史
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    saveLocalHistory(keyword);
+                }
+                
+                window.location.href = `/api/search/content?keyword=${encodeURIComponent(keyword)}&page=1&sortBy=relevance&category=${encodeURIComponent(targetCategory)}`;
+            };
+
+            // 获取与渲染热门搜索
+            async function loadHotSearch() {
+                try {
+                    const response = await fetch('/api/search/hot?limit=10');
+                    if (response.ok) {
+                        const hotWords = await response.json();
+                        const container = document.getElementById('hotSearchList');
+                        if (!hotWords || hotWords.length === 0) {
+                            container.innerHTML = '<div class="text-muted text-center py-3 small">暂无热门搜索</div>';
+                            return;
+                        }
+                        
+                        let html = '';
+                        hotWords.forEach((item, index) => {
+                            const rank = index + 1;
+                            let rankClass = 'hot-rank-other';
+                            if (rank === 1) rankClass = 'hot-rank-1';
+                            else if (rank === 2) rankClass = 'hot-rank-2';
+                            else if (rank === 3) rankClass = 'hot-rank-3';
+                            
+                            html += `
+                                <a href="javascript:void(0)" class="hot-search-item" onclick="quickSearch('${item.word}')">
+                                    <span class="hot-rank-badge ${rankClass}">${rank}</span>
+                                    <span class="flex-grow-1 text-truncate">${item.word}</span>
+                                    <span class="badge bg-light text-muted rounded-pill">${item.score}</span>
+                                </a>
+                            `;
+                        });
+                        container.innerHTML = html;
+                    }
+                } catch (error) {
+                    console.error('加载热门搜索失败:', error);
+                }
+            }
+
+            // 本地历史记录管理 (未登录状态)
+            function getLocalHistory() {
+                const historyStr = localStorage.getItem('local_search_history');
+                return historyStr ? JSON.parse(historyStr) : [];
+            }
+
+            function saveLocalHistory(keyword) {
+                if (!keyword || keyword.trim() === '') return;
+                const trimmed = keyword.trim();
+                let history = getLocalHistory();
+                // 去重
+                history = history.filter(item => item !== trimmed);
+                // 插入到最前面
+                history.unshift(trimmed);
+                // 限制最多10条
+                if (history.length > 10) {
+                    history = history.slice(0, 10);
+                }
+                localStorage.setItem('local_search_history', JSON.stringify(history));
+            }
+
+            function removeLocalHistoryItem(keyword) {
+                let history = getLocalHistory();
+                history = history.filter(item => item !== keyword);
+                localStorage.setItem('local_search_history', JSON.stringify(history));
+                renderHistoryList(history);
+            }
+
+            function clearLocalHistory() {
+                localStorage.removeItem('local_search_history');
+                renderHistoryList([]);
+            }
+
+            // 渲染历史记录标签
+            function renderHistoryList(history) {
+                const card = document.getElementById('searchHistoryCard');
+                const container = document.getElementById('historyList');
+                
+                if (!history || history.length === 0) {
+                    card.style.display = 'none';
+                    container.innerHTML = '';
+                    return;
+                }
+                
+                card.style.display = 'block';
+                let html = '';
+                history.forEach(item => {
+                    html += `
+                        <div class="history-tag">
+                            <span onclick="quickSearch('${item}')">${item}</span>
+                            <i class="fas fa-times remove-history-btn" onclick="event.stopPropagation(); removeHistory('${item}')"></i>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+
+            // 统一获取历史记录方法
+            async function loadHistory() {
+                const token = localStorage.getItem('token');
+                if (token) {
+                    // 已登录：从 Redis 获取
+                    try {
+                        const response = await fetch('/api/search/history?limit=10', {
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+                        if (response.ok) {
+                            const history = await response.json();
+                            renderHistoryList(history);
+                        } else {
+                            // Token失效或发生错误，回退到 local
+                            renderHistoryList(getLocalHistory());
+                        }
+                    } catch (error) {
+                        console.error('加载 Redis 历史记录失败，使用本地缓存:', error);
+                        renderHistoryList(getLocalHistory());
+                    }
+                } else {
+                    // 未登录：从本地存储获取
+                    renderHistoryList(getLocalHistory());
+                }
+            }
+
+            // 删除单条历史记录
+            window.removeHistory = async function(keyword) {
+                const token = localStorage.getItem('token');
+                if (token) {
+                    try {
+                        const response = await fetch(`/api/search/history?keyword=${encodeURIComponent(keyword)}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+                        if (response.ok) {
+                            loadHistory();
+                        } else {
+                            removeLocalHistoryItem(keyword);
+                        }
+                    } catch (error) {
+                        console.error('删除 Redis 历史失败:', error);
+                        removeLocalHistoryItem(keyword);
+                    }
+                } else {
+                    removeLocalHistoryItem(keyword);
+                }
+            };
+
+            // 清空所有历史记录
+            window.clearHistory = async function() {
+                const token = localStorage.getItem('token');
+                if (token) {
+                    try {
+                        const response = await fetch('/api/search/history/clear', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+                        if (response.ok) {
+                            renderHistoryList([]);
+                        } else {
+                            clearLocalHistory();
+                        }
+                    } catch (error) {
+                        console.error('清空 Redis 历史失败:', error);
+                        clearLocalHistory();
+                    }
+                } else {
+                    clearLocalHistory();
+                }
+            };
+
+            // 初始化入口
+            function initHotAndHistory() {
+                loadHotSearch();
+                loadHistory();
+                
+                // 拦截搜索表单的提交，针对未登录用户本地记录搜索词
+                const forms = ['searchForm', 'mainSearchForm'];
+                forms.forEach(formId => {
+                    const form = document.getElementById(formId);
+                    if (form) {
+                        form.addEventListener('submit', function() {
+                            const input = form.querySelector('input[name="keyword"]');
+                            if (input && input.value.trim() !== '') {
+                                const token = localStorage.getItem('token');
+                                if (!token) {
+                                    saveLocalHistory(input.value.trim());
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+            initHotAndHistory();
             
             // 卡片悬停效果
             document.addEventListener('mouseover', function(e) {

@@ -2,13 +2,19 @@ package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.ContentDocument;
 import com.dbex.LifeSkillSystem.service.SearchService;
+import com.dbex.LifeSkillSystem.service.SearchStatsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -25,6 +31,9 @@ public class SearchController {
     @Autowired
     private SearchService searchService;
 
+    @Autowired
+    private SearchStatsService searchStatsService;
+
     @GetMapping("/page")
     public String showSearchPage() {
         return "search-results"; // 返回HTML页面
@@ -40,6 +49,16 @@ public class SearchController {
             Model model
     ) {
         int currentPage = Math.max(page, 1);
+
+        // 如果是搜索的第一页，且有关键字，则异步/同步记录搜索量及登录用户的搜索历史
+        if (currentPage == 1 && keyword != null && !keyword.trim().isEmpty()) {
+            String username = null;
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+                username = auth.getName();
+            }
+            searchStatsService.recordSearch(keyword, username);
+        }
 
         Page<ContentDocument> pageResult = searchService.searchContent(keyword, category, sortBy, currentPage, size);
 
@@ -86,5 +105,65 @@ public class SearchController {
         model.addAttribute("pageNumbers", pageNumbers);
 
         return "search-results";
+    }
+
+    @GetMapping("/hot")
+    @ResponseBody
+    public List<Map<String, Object>> getHotSearchWords(@RequestParam(defaultValue = "10") int limit) {
+        return searchStatsService.getHotSearchWords(limit);
+    }
+
+    @GetMapping("/history")
+    @ResponseBody
+    public List<String> getSearchHistory(@RequestParam(defaultValue = "10") int limit) {
+        String username = null;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+            username = auth.getName();
+        }
+        if (username == null) {
+            return java.util.Collections.emptyList();
+        }
+        return searchStatsService.getSearchHistory(username, limit);
+    }
+
+    @DeleteMapping("/history")
+    @ResponseBody
+    public Map<String, Object> removeHistoryItem(@RequestParam String keyword) {
+        String username = null;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+            username = auth.getName();
+        }
+        
+        Map<String, Object> result = new HashMap<>();
+        if (username != null) {
+            searchStatsService.removeHistoryItem(username, keyword);
+            result.put("success", true);
+        } else {
+            result.put("success", false);
+            result.put("message", "User not logged in");
+        }
+        return result;
+    }
+
+    @PostMapping("/history/clear")
+    @ResponseBody
+    public Map<String, Object> clearSearchHistory() {
+        String username = null;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+            username = auth.getName();
+        }
+        
+        Map<String, Object> result = new HashMap<>();
+        if (username != null) {
+            searchStatsService.clearSearchHistory(username);
+            result.put("success", true);
+        } else {
+            result.put("success", false);
+            result.put("message", "User not logged in");
+        }
+        return result;
     }
 }
