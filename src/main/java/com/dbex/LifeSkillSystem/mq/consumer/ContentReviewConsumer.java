@@ -49,8 +49,10 @@ public class ContentReviewConsumer {
             boolean containsSensitive = sensitiveWordService.containsSensitiveWord(textToScan);
 
             String finalStatus;
+            String rejectReason = null;
             if (containsSensitive) {
                 finalStatus = "违规"; // REJECTED
+                rejectReason = "包含敏感词";
                 System.out.println("[ContentReviewConsumer] 文章包含敏感词, 审核拒绝 (REJECTED), ID: " + contentId);
             } else {
                 finalStatus = "已发布"; // APPROVED
@@ -59,7 +61,7 @@ public class ContentReviewConsumer {
 
             System.out.println("[ContentReviewConsumer] 准备更新数据库状态, ID: " + contentId + ", 状态: " + finalStatus);
             // 4. 更新数据库状态
-            contentService.updateContentStatus(contentId, finalStatus);
+            contentService.updateContentStatus(contentId, finalStatus, rejectReason);
             System.out.println("[ContentReviewConsumer] 数据库状态更新成功, ID: " + contentId);
 
             // 5. 发送审核结果通知消息

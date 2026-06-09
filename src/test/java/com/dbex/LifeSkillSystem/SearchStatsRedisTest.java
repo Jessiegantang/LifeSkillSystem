@@ -60,10 +60,12 @@ public class SearchStatsRedisTest {
     }
 
     @Test
-    public void testSearchHistoryAndClipping() {
+    public void testSearchHistoryAndClipping() throws Exception {
         // 1. 验证记录个人搜索历史并自动去重
         searchStatsService.recordSearch("5分钟", TEST_USER);
+        Thread.sleep(5);
         searchStatsService.recordSearch("美味早餐", TEST_USER);
+        Thread.sleep(5);
         searchStatsService.recordSearch("5分钟", TEST_USER); // 重复搜索
 
         List<String> history = searchStatsService.getSearchHistory(TEST_USER, 10);
@@ -94,9 +96,11 @@ public class SearchStatsRedisTest {
     }
 
     @Test
-    public void testRemoveAndClearHistory() {
+    public void testRemoveAndClearHistory() throws Exception {
         searchStatsService.recordSearch("word_1", TEST_USER);
+        Thread.sleep(5);
         searchStatsService.recordSearch("word_2", TEST_USER);
+        Thread.sleep(5);
         searchStatsService.recordSearch("word_3", TEST_USER);
 
         // 验证删除单条

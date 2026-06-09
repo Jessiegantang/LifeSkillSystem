@@ -34,14 +34,25 @@ public class NotificationDao {
         return jdbcTemplate.query(sql, rowMapper, userId);
     }
 
+    public List<Notification> findByUserIdPaged(Long userId, int limit, int offset) {
+        String sql = "SELECT * FROM notification WHERE user_id = ? ORDER BY notification_id DESC LIMIT ? OFFSET ?";
+        return jdbcTemplate.query(sql, rowMapper, userId, limit, offset);
+    }
+
+    public int countByUserId(Long userId) {
+        String sql = "SELECT COUNT(*) FROM notification WHERE user_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, userId);
+        return count != null ? count : 0;
+    }
+
     public List<Notification> findUnreadByUserId(Long userId) {
         String sql = "SELECT * FROM notification WHERE user_id = ? AND is_read = 0 ORDER BY notification_id DESC";
         return jdbcTemplate.query(sql, rowMapper, userId);
     }
 
-    public int updateReadStatus(Long notificationId, Integer isRead) {
-        String sql = "UPDATE notification SET is_read = ? WHERE notification_id = ?";
-        return jdbcTemplate.update(sql, isRead, notificationId);
+    public int updateReadStatus(Long notificationId, Long userId, Integer isRead) {
+        String sql = "UPDATE notification SET is_read = ? WHERE notification_id = ? AND user_id = ?";
+        return jdbcTemplate.update(sql, isRead, notificationId, userId);
     }
 
     public int updateAllReadStatus(Long userId) {

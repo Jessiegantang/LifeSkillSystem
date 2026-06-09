@@ -433,6 +433,30 @@
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // 获取未读通知数
+            async function fetchUnreadCountForNavbar(token) {
+                try {
+                    const response = await fetch('/api/notifications/unread-count', {
+                        headers: { 'Authorization': token }
+                    });
+                    const result = await response.json();
+                    if (result.code === 200) {
+                        const count = result.data.unreadCount;
+                        const badge = document.getElementById('navNotificationBadge');
+                        if (badge) {
+                            if (count > 0) {
+                                badge.textContent = count;
+                                badge.style.display = 'inline-block';
+                            } else {
+                                badge.style.display = 'none';
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('Fetch unread count failed:', error);
+                }
+            }
+
             // 检查登录状态
             function checkLoginStatus() {
                 const token = localStorage.getItem('token');
@@ -441,25 +465,39 @@
                 
                 if (token && username) {
                     authButtonsContainer.innerHTML = `
-                        <div class="dropdown">
-                            <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" 
-                               data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fas fa-user me-1"></i>
-                                <span>${username}</span>
+                        <div class="d-flex align-items-center">
+                            <a href="/notifications" class="text-white position-relative me-3 text-decoration-none" id="navNotificationLink">
+                                <i class="fas fa-bell fa-lg"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                                      id="navNotificationBadge" style="display: none; font-size: 0.65rem; padding: 0.25em 0.5em;">0</span>
                             </a>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
-                                <li><a class="dropdown-item" href="/my-content"><i class="fas fa-book me-2"></i>我的笔记</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
-                            </ul>
+                            <div class="dropdown">
+                                <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" 
+                                   data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-user me-1"></i>
+                                    <span>${username}</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
+                                    <li><a class="dropdown-item" href="/my-content"><i class="fas fa-book me-2"></i>我的笔记</a></li>
+                                    <li><a class="dropdown-item" href="/notifications"><i class="fas fa-bell me-2"></i>通知中心</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
+                                </ul>
+                            </div>
                         </div>
                     `;
+                    
+                    fetchUnreadCountForNavbar(token);
                     
                     document.getElementById('logoutBtn').addEventListener('click', function(e) {
                         e.preventDefault();
                         localStorage.removeItem('token');
                         localStorage.removeItem('username');
+                        localStorage.removeItem('userId');
+                        localStorage.removeItem('email');
+                        localStorage.removeItem('avatar');
+                        localStorage.removeItem('role');
                         window.location.reload();
                     });
                 } else {

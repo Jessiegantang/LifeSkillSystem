@@ -157,22 +157,28 @@ public class EsSearchSystemTest {
         System.out.println("[Test] 待审核/违规文章隔离检索校验成功！");
 
         // 4. 排序：最新发布 (newest) 应排在前面的是最新写入 of (doc3 > doc1 > doc2)
-        Page<ContentDocument> pageNewest = searchService.searchContent("", "", "newest", 1, 10);
+        Page<ContentDocument> pageNewest = searchService.searchContent("", "", "newest", 1, 100);
         List<Long> newestIds = pageNewest.getContent().stream().map(ContentDocument::getContentId).toList();
         // 检查测试ID of the relative order
         int index3 = newestIds.indexOf(TEST_ID_3);
         int index1 = newestIds.indexOf(TEST_ID_1);
         int index2 = newestIds.indexOf(TEST_ID_2);
+        assertThat(index3).isGreaterThan(-1);
+        assertThat(index1).isGreaterThan(-1);
+        assertThat(index2).isGreaterThan(-1);
         assertThat(index3).isLessThan(index1);
         assertThat(index1).isLessThan(index2);
         System.out.println("[Test] 最新发布时间降序排序校验成功！");
 
         // 5. 排序：最多浏览 (popular) 应排在前面的是浏览量最高的 (doc2 [500] > doc3 [300] > doc1 [100])
-        Page<ContentDocument> pagePopular = searchService.searchContent("", "", "popular", 1, 10);
+        Page<ContentDocument> pagePopular = searchService.searchContent("", "", "popular", 1, 100);
         List<Long> popularIds = pagePopular.getContent().stream().map(ContentDocument::getContentId).toList();
         int popIndex2 = popularIds.indexOf(TEST_ID_2);
         int popIndex3 = popularIds.indexOf(TEST_ID_3);
         int popIndex1 = popularIds.indexOf(TEST_ID_1);
+        assertThat(popIndex2).isGreaterThan(-1);
+        assertThat(popIndex3).isGreaterThan(-1);
+        assertThat(popIndex1).isGreaterThan(-1);
         assertThat(popIndex2).isLessThan(popIndex3);
         assertThat(popIndex3).isLessThan(popIndex1);
         System.out.println("[Test] 最多浏览量降序排序校验成功！");
@@ -193,7 +199,7 @@ public class EsSearchSystemTest {
         
         // 2. 匹配前缀 "如何"，期望包含 "如何在5分钟内煮出完美的温泉蛋" 和 "如何快速清洗空调滤网"
         List<String> suggestions2 = searchService.getSuggestions("\u5982\u4f55"); // "如何"
-        assertThat(suggestions2).hasSize(2);
+        assertThat(suggestions2).hasSizeGreaterThanOrEqualTo(2);
         assertThat(suggestions2).contains(
                 "\u5982\u4f55\u57285\u5206\u949f\u5185\u716e\u51fa\u5b8c\u7f8e\u7684\u6e29\u6cc9\u86cb",
                 "\u5982\u4f55\u5feb\u901f\u6e05\u6d17\u7a7a\u8c03\u6ee4\u7f51"

@@ -25,13 +25,17 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public page and action routes
                 .requestMatchers("/", "/index", "/login", "/register", "/category-detail/**", "/detail/**", "/search/**", "/note/**",
-                        "/profile", "/my", "/content/create", "/admin", "/admin/login", "/search", "/category/**", "/api/search/**").permitAll()
+                        "/profile", "/my", "/content/create", "/admin/login", "/search", "/category/**", "/api/search/**", "/notifications").permitAll()
                 // Public REST API routes
-                .requestMatchers("/api/login", "/api/register", "/api/admin/login", "/api/mq/**").permitAll()
+                .requestMatchers("/api/login", "/api/register", "/api/admin/login", "/api/mq/**", "/api/leaderboard/**").permitAll()
                 // Static resources
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                 // Role-based auth
-                .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/admin", "/admin/**", "/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/statistics/**").hasRole("ADMIN")
+                .requestMatchers("/api/sensitive-words/**").hasRole("ADMIN")
+                .requestMatchers("/api/creator-applications/pending", "/api/creator-applications/approve/**", "/api/creator-applications/reject/**").hasRole("ADMIN")
+                .requestMatchers("/api/announcements/create", "/api/announcements/delete/**", "/api/announcements/update/**", "/api/announcements/update-status/**").hasRole("ADMIN")
                 .requestMatchers("/user/**", "/api/user/**").hasRole("USER")
                 // All other requests require authentication
                 .anyRequest().authenticated()

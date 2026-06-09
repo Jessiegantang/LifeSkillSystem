@@ -7,6 +7,8 @@ import com.dbex.LifeSkillSystem.common.Result;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -53,6 +55,14 @@ public class UsersController {
     @GetMapping("/profile")
     public String profilePage(Model model) {
         return "profile";
+    }
+
+    /**
+     * 通知中心页面
+     */
+    @GetMapping("/notifications")
+    public String notificationsPage() {
+        return "notifications";
     }
 
     // ========== API 接口 ==========
@@ -161,6 +171,17 @@ public class UsersController {
             return Result.error(401, "未登录或token无效");
         }
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return Result.error(401, "未登录");
+        }
+        String loggedInUsername = auth.getName();
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!username.equals(loggedInUsername) && !isAdmin) {
+            return Result.error(403, "无权访问此用户信息");
+        }
+
         Users user = userService.getUserInfo(username);
 
         if (user != null) {
@@ -181,6 +202,14 @@ public class UsersController {
         String oldPassword = data.get("oldPassword");
         String newPassword = data.get("newPassword");
         String confirmPassword = data.get("confirmPassword");
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return Result.error(401, "未登录");
+        }
+        if (!auth.getName().equals(username)) {
+            return Result.error(403, "无权修改其他用户的密码");
+        }
 
         System.out.println("修改密码请求：username=" + username +
                 ", oldPassword=" + oldPassword +

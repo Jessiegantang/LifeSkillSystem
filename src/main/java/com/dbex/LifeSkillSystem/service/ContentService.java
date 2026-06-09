@@ -2,6 +2,7 @@ package com.dbex.LifeSkillSystem.service;
 
 import com.dbex.LifeSkillSystem.Dao.ContentDao;
 import com.dbex.LifeSkillSystem.entity.Content;
+import com.dbex.LifeSkillSystem.entity.ContentUser_view;
 import com.dbex.LifeSkillSystem.config.RabbitMQConfig;
 import com.dbex.LifeSkillSystem.mq.producer.RabbitProducer;
 import com.dbex.LifeSkillSystem.mq.message.EsSyncMessage;
@@ -165,6 +166,14 @@ public class ContentService {
 
     public List<Content> getPublishedContentsByCategory(String category) {
         return contentDao.findByCategoryAndStatus(category, "已发布");
+    }
+
+    public List<ContentUser_view> getHotPublishedContentsByCategory(String category, int limit) {
+        return contentDao.findHotContentsByCategory_con_user_view(category, limit);
+    }
+
+    public int getPublishedCountByCategory(String category) {
+        return contentDao.countByCategoryAndStatus(category, "已发布");
     }
 
     public List<Content> getPublishedContents() {
@@ -400,11 +409,15 @@ public class ContentService {
 
         if (contentUpdate.getStatus() != null) {
             existingContent.setStatus(contentUpdate.getStatus());
+            if (!"违规".equals(contentUpdate.getStatus())) {
+                existingContent.setRejectReason(null);
+            }
         }
 
         if ("已发布".equals(existingContent.getStatus()) &&
                 (contentUpdate.getTitle() != null || contentUpdate.getBody() != null || contentUpdate.getCategory() != null)) {
             existingContent.setStatus("待审核");
+            existingContent.setRejectReason(null);
         }
 
         contentDao.update(existingContent);
@@ -426,11 +439,16 @@ public class ContentService {
 
     @Transactional
     public Content updateContentStatus(Long contentId, String status) {
+        return updateContentStatus(contentId, status, null);
+    }
+
+    @Transactional
+    public Content updateContentStatus(Long contentId, String status, String rejectReason) {
         Content content = getContentById(contentId);
         String oldStatus = content.getStatus();
         String category = content.getCategory();
 
-        int result = contentDao.updateStatus(contentId, status);
+        int result = contentDao.updateStatusWithReason(contentId, status, rejectReason);
         if (result == 0) {
             throw new RuntimeException("更新失败，内容可能不存在");
         }

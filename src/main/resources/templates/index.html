@@ -481,6 +481,145 @@
                 margin-top: 0.5rem;
             }
         }
+
+        /* --- 排行榜自定义样式 --- */
+        .leaderboard-card {
+            border: none;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            background-color: var(--card-bg);
+            border: 1px solid rgba(0, 102, 255, 0.05);
+            overflow: hidden;
+        }
+
+        .leaderboard-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            transition: all 0.25s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .leaderboard-item:hover {
+            background-color: rgba(0, 102, 255, 0.05);
+            transform: translateX(4px);
+            color: var(--blue-primary);
+        }
+
+        .rank-badge {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-right: 12px;
+            flex-shrink: 0;
+            color: white;
+            background-color: #cbd5e1;
+        }
+
+        .rank-1 {
+            background: linear-gradient(135deg, #ff9f43 0%, #ff5252 100%);
+            box-shadow: 0 3px 8px rgba(255, 82, 82, 0.3);
+        }
+
+        .rank-2 {
+            background: linear-gradient(135deg, #54a0ff 0%, #00d2d3 100%);
+            box-shadow: 0 3px 8px rgba(0, 210, 211, 0.3);
+        }
+
+        .rank-3 {
+            background: linear-gradient(135deg, #1dd1a1 0%, #10ac84 100%);
+            box-shadow: 0 3px 8px rgba(16, 172, 132, 0.3);
+        }
+
+        .leaderboard-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-grow: 1;
+            padding-right: 10px;
+        }
+
+        .leaderboard-score {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            flex-shrink: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .leaderboard-score i {
+            margin-right: 4px;
+        }
+
+        /* 搜索建议浮层样式 */
+        .search-with-button {
+            position: relative; /* 确保下拉框以其为基准定位 */
+        }
+        
+        .search-suggest-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            z-index: 1050; /* 盖在卡片等元素上方 */
+            margin-top: 8px;
+            max-height: 350px;
+            overflow-y: auto;
+            display: none;
+            text-align: left;
+        }
+
+        .suggest-item {
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: background-color 0.2s;
+            text-decoration: none;
+        }
+
+        .suggest-item:hover,
+        .suggest-item.active {
+            background-color: rgba(0, 102, 255, 0.08);
+            color: var(--blue-primary);
+        }
+
+        .suggest-item i {
+            margin-right: 12px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .suggest-item.active i {
+            color: var(--blue-primary);
+        }
     </style>
 </head>
 <body>
@@ -510,16 +649,17 @@
                 </li>
             </ul>
 
-            <form class="d-flex me-4 nav-search-form" action="/api/search/content" method="get">
+            <form class="d-flex me-4 nav-search-form" action="/api/search/content" method="get" id="searchForm">
                 <div class="input-group search-with-button" style="width: 350px;">
                         <span class="input-group-text bg-white border-end-0">
                             <i class="fas fa-search text-muted"></i>
                         </span>
                     <input type="search" class="form-control border-start-0 search-box" name="keyword"
-                           placeholder="搜索技能、攻略..." aria-label="搜索">
+                           placeholder="搜索技能、攻略..." aria-label="搜索" id="searchInput" autocomplete="off">
                     <button class="btn btn-search" type="submit">
                         <i class="fas fa-search me-1"></i>搜索
                     </button>
+                    <div class="search-suggest-dropdown" id="navSuggestDropdown"></div>
                 </div>
             </form>
 
@@ -552,16 +692,17 @@
 
     <div class="center-search-container">
         <div class="center-search-box">
-            <form action="/api/search/content" method="get">
+            <form action="/api/search/content" method="get" id="mainSearchForm">
                 <div class="input-group search-with-button">
                         <span class="input-group-text bg-white border-end-0">
                             <i class="fas fa-search text-muted"></i>
                         </span>
                     <input type="search" class="form-control border-start-0 search-box" name="keyword"
-                           placeholder="搜索技能、攻略、教程..." aria-label="搜索">
+                           placeholder="搜索技能、攻略、教程..." aria-label="搜索" id="mainSearchInput" autocomplete="off">
                     <button class="btn btn-search" type="submit">
                         <i class="fas fa-search me-1"></i>搜索
                     </button>
+                    <div class="search-suggest-dropdown" id="mainSuggestDropdown"></div>
                 </div>
             </form>
         </div>
@@ -579,128 +720,150 @@
         <a href="/category-detail/数码科技" class="badge tag-tech">数码科技</a>
     </div>
 
-    <!-- 各分类热门内容区域 - 使用后端数据渲染 -->
-    <div th:each="category : ${allCategories}" class="category-section">
-        <div class="category-header">
-            <div class="category-title">
-                <!-- 简化图标选择逻辑 -->
-                <div class="category-icon" th:class="${category == '美食烹饪' ? 'icon-food' : category == '家居生活' ? 'icon-home' : category == '健康养生' ? 'icon-health' : category == '交通出行' ? 'icon-travel' : category == '数码科技' ? 'icon-tech' : category == '效率提升' ? 'icon-efficiency' : category == '手工创意' ? 'icon-craft' : category == '理财消费' ? 'icon-money' : 'icon-default'}">
-                    <!-- 简化图标逻辑 -->
-                    <span th:switch="${category}">
-                    <i th:case="美食烹饪" class="fas fa-utensils"></i>
-                    <i th:case="家居生活" class="fas fa-home"></i>
-                    <i th:case="健康养生" class="fas fa-heartbeat"></i>
-                    <i th:case="交通出行" class="fas fa-plane"></i>
-                    <i th:case="数码科技" class="fas fa-laptop"></i>
-                    <i th:case="效率提升" class="fas fa-tachometer-alt"></i>
-                    <i th:case="手工创意" class="fas fa-paint-brush"></i>
-                    <i th:case="理财消费" class="fas fa-money-bill-wave"></i>
-                    <i th:case="*" class="fas fa-book"></i>
-                    </span>
+    <!-- 各分类热门内容区域 - 使用后端数据渲染 (与排行榜分栏) -->
+    <div class="row g-4">
+        <!-- 左侧：分类内容 -->
+        <div class="col-lg-8">
+            <div th:each="category : ${allCategories}" class="category-section">
+                <div class="category-header">
+                    <div class="category-title">
+                        <!-- 简化图标选择逻辑 -->
+                        <div class="category-icon" th:class="${category == '美食烹饪' ? 'icon-food' : category == '家居生活' ? 'icon-home' : category == '健康养生' ? 'icon-health' : category == '交通出行' ? 'icon-travel' : category == '数码科技' ? 'icon-tech' : category == '效率提升' ? 'icon-efficiency' : category == '手工创意' ? 'icon-craft' : category == '理财消费' ? 'icon-money' : 'icon-default'}">
+                            <!-- 简化图标逻辑 -->
+                            <span th:switch="${category}">
+                            <i th:case="美食烹饪" class="fas fa-utensils"></i>
+                            <i th:case="家居生活" class="fas fa-home"></i>
+                            <i th:case="健康养生" class="fas fa-heartbeat"></i>
+                            <i th:case="交通出行" class="fas fa-plane"></i>
+                            <i th:case="数码科技" class="fas fa-laptop"></i>
+                            <i th:case="效率提升" class="fas fa-tachometer-alt"></i>
+                            <i th:case="手工创意" class="fas fa-paint-brush"></i>
+                            <i th:case="理财消费" class="fas fa-money-bill-wave"></i>
+                            <i th:case="*" class="fas fa-book"></i>
+                            </span>
+                        </div>
+                        <span th:text="${category}">分类名称</span>
+                    </div>
+                    <a th:href="@{'/category-detail/' + ${category}}" class="btn-view-more">
+                        查看全部 <i class="fas fa-chevron-right"></i>
+                    </a>
                 </div>
-                <span th:text="${category}">分类名称</span>
-            </div>
-            <a th:href="@{'/category-detail/' + ${category}}" class="btn-view-more">
-                查看全部 <i class="fas fa-chevron-right"></i>
-            </a>
-        </div>
 
-        <div class="row g-4">
-            <!-- 渲染该分类的前4个热门内容 -->
-            <div th:each="post, iter : ${categoryHotContents.get(category)}"
-                 th:if="${post != null and iter.index < 4}"
-                 class="col-lg-3 col-md-6">
-                <a th:href="@{'/api/content/detail/' + ${post.id}}"
-                   class="text-decoration-none"
-                   style="display: block; color: inherit;">
-                    <div class="card h-100 content-card" style="min-height: 380px;">
-                        <!-- 卡片顶部区域 -->
-                        <div class="position-relative" style="height: 160px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                            <!-- 分类标签 - 使用与热门分类相同的颜色 -->
-                            <div class="position-absolute top-0 start-0 m-3">
-                                <!-- 根据分类显示不同的固定颜色 -->
-                                <span th:if="${category} == '美食烹饪'" class="badge category-badge cooking">
-                                    <span th:text="${category}">美食烹饪</span>
-                                </span>
-                                <span th:if="${category} == '家居生活'" class="badge category-badge home">
-                                    <span th:text="${category}">家居生活</span>
-                                </span>
-                                <span th:if="${category} == '健康养生'" class="badge category-badge health">
-                                    <span th:text="${category}">健康养生</span>
-                                </span>
-                                <span th:if="${category} == '交通出行'" class="badge category-badge travel">
-                                    <span th:text="${category}">交通出行</span>
-                                </span>
-                                <span th:if="${category} == '数码科技'" class="badge category-badge tech">
-                                    <span th:text="${category}">数码科技</span>
-                                </span>
-                                <span th:if="${category} == '效率提升'" class="badge category-badge efficiency">
-                                    <span th:text="${category}">效率提升</span>
-                                </span>
-                                <span th:if="${category} == '手工创意'" class="badge category-badge craft">
-                                    <span th:text="${category}">手工创意</span>
-                                </span>
-                                <span th:if="${category} == '理财消费'" class="badge category-badge beauty">
-                                    <span th:text="${category}">理财消费</span>
-                                </span>
-                            </div>
-                            <!-- 标题预览 -->
-                            <div class="position-absolute bottom-0 start-0 p-3 w-100">
-                                <h6 class="fw-bold text-dark mb-1" th:text="${post.title != null ? post.title : '无标题'}">
-                                    笔记标题
-                                </h6>
-                                <div class="d-flex align-items-center">
-                                    <small class="text-muted me-3">
-                                        <i class="far fa-eye me-1"></i>
-                                        <span th:text="${post.views != null ? post.views : 0}">0</span>
-                                    </small>
-                                    <small class="text-muted">
-                                        <i class="far fa-user me-1"></i>
-                                        <span th:text="${post.author != null ? post.author : '匿名用户'}">作者</span>
-                                    </small>
-                                    <!-- 修改7：使用content.author -->
-    <!--                                <small class="username" th:text="${content.author != null ? content.author : '匿名用户'}">作者</small>-->
+                <div class="row g-4">
+                    <!-- 渲染该分类的前3个热门内容 -->
+                    <div th:each="post, iter : ${categoryHotContents.get(category)}"
+                         th:if="${post != null and iter.index < 3}"
+                         class="col-lg-4 col-md-6">
+                        <a th:href="@{'/api/content/detail/' + ${post.id}}"
+                           class="text-decoration-none"
+                           style="display: block; color: inherit;">
+                            <div class="card h-100 content-card" style="min-height: 380px;">
+                                <!-- 卡片顶部区域 -->
+                                <div class="position-relative" style="height: 160px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                                    <!-- 分类标签 - 使用与热门分类相同的颜色 -->
+                                    <div class="position-absolute top-0 start-0 m-3">
+                                        <!-- 根据分类显示不同的固定颜色 -->
+                                        <span th:if="${category} == '美食烹饪'" class="badge category-badge cooking">
+                                            <span th:text="${category}">美食烹饪</span>
+                                        </span>
+                                        <span th:if="${category} == '家居生活'" class="badge category-badge home">
+                                            <span th:text="${category}">家居生活</span>
+                                        </span>
+                                        <span th:if="${category} == '健康养生'" class="badge category-badge health">
+                                            <span th:text="${category}">健康养生</span>
+                                        </span>
+                                        <span th:if="${category} == '交通出行'" class="badge category-badge travel">
+                                            <span th:text="${category}">交通出行</span>
+                                        </span>
+                                        <span th:if="${category} == '数码科技'" class="badge category-badge tech">
+                                            <span th:text="${category}">数码科技</span>
+                                        </span>
+                                        <span th:if="${category} == '效率提升'" class="badge category-badge efficiency">
+                                            <span th:text="${category}">效率提升</span>
+                                        </span>
+                                        <span th:if="${category} == '手工创意'" class="badge category-badge craft">
+                                            <span th:text="${category}">手工创意</span>
+                                        </span>
+                                        <span th:if="${category} == '理财消费'" class="badge category-badge beauty">
+                                            <span th:text="${category}">理财消费</span>
+                                        </span>
+                                    </div>
+                                    <!-- 标题预览 -->
+                                    <div class="position-absolute bottom-0 start-0 p-3 w-100">
+                                        <h6 class="fw-bold text-dark mb-1" th:text="${post.title != null ? post.title : '无标题'}">
+                                            笔记标题
+                                        </h6>
+                                        <div class="d-flex align-items-center">
+                                            <small class="text-muted me-3">
+                                                <i class="far fa-eye me-1"></i>
+                                                <span th:text="${post.views != null ? post.views : 0}">0</span>
+                                            </small>
+                                            <small class="text-muted">
+                                                <i class="far fa-user me-1"></i>
+                                                <span th:text="${post.author != null ? post.author : '匿名用户'}">作者</span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 卡片内容区域 -->
+                                <div class="card-body d-flex flex-column">
+                                    <!-- 内容预览 -->
+                                    <div class="flex-grow-1">
+                                        <p class="card-text text-muted" style="font-size: 0.9rem; line-height: 1.6;">
+                                            <span th:if="${post.preview != null}" th:text="${post.preview}">
+                                                笔记摘要内容，这里显示内容的预览...
+                                            </span>
+                                            <span th:unless="${post.preview != null}">
+                                                暂无内容预览
+                                            </span>
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </a>
+                    </div>
 
-                        <!-- 卡片内容区域 -->
-                        <div class="card-body d-flex flex-column">
-                            <!-- 内容预览 -->
-                            <div class="flex-grow-1">
-                                <p class="card-text text-muted" style="font-size: 0.9rem; line-height: 1.6;">
-                                    <span th:if="${post.preview != null}" th:text="${post.preview}">
-                                        笔记摘要内容，这里显示内容的预览...
-                                    </span>
-                                    <span th:unless="${post.preview != null}">
-                                        暂无内容预览
-                                    </span>
-                                </p>
-                            </div>
-
-                            <!-- 底部信息 -->
-<!--                            <div class="mt-3 pt-3 border-top">-->
-<!--                                <div class="d-flex justify-content-between align-items-center">-->
-<!--                                    &lt;!&ndash; 查看详情链接 &ndash;&gt;-->
-<!--                                    <a th:href="@{'/detail/' + ${post.id}}"-->
-<!--                                       class="btn btn-sm btn-outline-primary"-->
-<!--                                       style="padding: 4px 12px; font-size: 0.8rem;">-->
-<!--                                        查看详情 <i class="fas fa-chevron-right ms-1"></i>-->
-<!--                                    </a>-->
-<!--                                </div>-->
-<!--                            </div>-->
+                    <!-- 如果该分类没有内容 -->
+                    <div th:if="${categoryHotContents.get(category) == null or #lists.isEmpty(categoryHotContents.get(category))}"
+                         class="col-12">
+                        <div class="empty-state">
+                            <i class="fas fa-search fa-2x text-muted mb-3"></i>
+                            <p class="text-muted mb-2">该分类下还没有内容</p>
+                            <small class="text-muted">快来发布第一个内容吧！</small>
                         </div>
                     </div>
-                </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：排行榜 -->
+        <div class="col-lg-4">
+            <!-- 热门文章排行榜 -->
+            <div class="card mb-4 leaderboard-card">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center">
+                        <i class="fas fa-fire text-danger me-2"></i>热门文章排行 TOP 10
+                    </h5>
+                    <div class="leaderboard-list" id="hotContentsLeaderboard">
+                        <div class="text-center py-4 text-muted small">
+                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- 如果该分类没有内容 -->
-            <div th:if="${categoryHotContents.get(category) == null or #lists.isEmpty(categoryHotContents.get(category))}"
-                 class="col-12">
-                <div class="empty-state">
-                    <i class="fas fa-search fa-2x text-muted mb-3"></i>
-                    <p class="text-muted mb-2">该分类下还没有内容</p>
-                    <small class="text-muted">快来发布第一个内容吧！</small>
+            <!-- 热门作者排行榜 -->
+            <div class="card leaderboard-card">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center">
+                        <i class="fas fa-crown text-warning me-2"></i>活跃作者排行 TOP 10
+                    </h5>
+                    <div class="leaderboard-list" id="hotAuthorsLeaderboard">
+                        <div class="text-center py-4 text-muted small">
+                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -763,6 +926,31 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // 检查登录状态
+        // 获取未读通知数
+        async function fetchUnreadCountForNavbar(token) {
+            try {
+                const response = await fetch('/api/notifications/unread-count', {
+                    headers: { 'Authorization': token }
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    const count = result.data.unreadCount;
+                    const badge = document.getElementById('navNotificationBadge');
+                    if (badge) {
+                        if (count > 0) {
+                            badge.textContent = count;
+                            badge.style.display = 'inline-block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Fetch unread count failed:', error);
+            }
+        }
+
+        // 检查登录状态
         function checkLoginStatus() {
             const token = localStorage.getItem('token');
             const username = localStorage.getItem('username');
@@ -770,19 +958,30 @@
 
             if (token && username) {
                 authButtonsContainer.innerHTML = `
-            <div class="dropdown">
-                <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
-                   data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-user me-1"></i>
-                    <span>${username}</span>
+            <div class="d-flex align-items-center">
+                <a href="/notifications" class="text-white position-relative me-3 text-decoration-none" id="navNotificationLink">
+                    <i class="fas fa-bell fa-lg"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                          id="navNotificationBadge" style="display: none; font-size: 0.65rem; padding: 0.25em 0.5em;">0</span>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
-                </ul>
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-user me-1"></i>
+                        <span>${username}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
+                        <li><a class="dropdown-item" href="/notifications"><i class="fas fa-bell me-2"></i>通知中心</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
+                    </ul>
+                </div>
             </div>
         `;
+
+                // 获取未读通知数
+                fetchUnreadCountForNavbar(token);
 
                 // 添加登出功能
                 document.getElementById('logoutBtn').addEventListener('click', async function(e) {
@@ -851,8 +1050,306 @@
             }
         });
 
+        // 渲染排行榜数据
+        async function loadLeaderboards() {
+            const contentsContainer = document.getElementById('hotContentsLeaderboard');
+            const authorsContainer = document.getElementById('hotAuthorsLeaderboard');
+
+            // 1. 加载热门文章
+            try {
+                const response = await fetch('/api/leaderboard/contents');
+                const result = await response.json();
+                if (result.code === 200) {
+                    const list = result.data || [];
+                    if (list.length === 0) {
+                        contentsContainer.innerHTML = '<div class="text-muted text-center py-4 small">暂无数据</div>';
+                    } else {
+                        contentsContainer.innerHTML = list.map((item, index) => {
+                            const rank = index + 1;
+                            const rankClass = rank <= 3 ? `rank-${rank}` : '';
+                            return `
+                                <a href="/api/content/detail/${item.contentId}" class="leaderboard-item">
+                                    <span class="rank-badge ${rankClass}">${rank}</span>
+                                    <span class="leaderboard-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+                                    <span class="leaderboard-score text-muted">
+                                        <i class="far fa-eye text-primary"></i> ${item.views}
+                                    </span>
+                                </a>
+                            `;
+                        }).join('');
+                    }
+                } else {
+                    contentsContainer.innerHTML = `<div class="text-danger text-center py-4 small">${escapeHtml(result.message)}</div>`;
+                }
+            } catch (error) {
+                console.error('加载文章排行榜失败:', error);
+                contentsContainer.innerHTML = '<div class="text-danger text-center py-4 small">网络异常，请刷新重试</div>';
+            }
+
+            // 2. 加载热门作者
+            try {
+                const response = await fetch('/api/leaderboard/authors');
+                const result = await response.json();
+                if (result.code === 200) {
+                    const list = result.data || [];
+                    if (list.length === 0) {
+                        authorsContainer.innerHTML = '<div class="text-muted text-center py-4 small">暂无数据</div>';
+                    } else {
+                        authorsContainer.innerHTML = list.map((item, index) => {
+                            const rank = index + 1;
+                            const rankClass = rank <= 3 ? `rank-${rank}` : '';
+                            const searchUrl = `/api/search/content?keyword=${encodeURIComponent(item.username)}`;
+                            return `
+                                <a href="${searchUrl}" class="leaderboard-item">
+                                    <span class="rank-badge ${rankClass}">${rank}</span>
+                                    <span class="leaderboard-title" title="${escapeHtml(item.username)}">${escapeHtml(item.username)}</span>
+                                    <span class="leaderboard-score text-muted">
+                                        <i class="fas fa-fire text-danger"></i> ${item.totalViews}
+                                    </span>
+                                </a>
+                            `;
+                        }).join('');
+                    }
+                } else {
+                    authorsContainer.innerHTML = `<div class="text-danger text-center py-4 small">${escapeHtml(result.message)}</div>`;
+                }
+            } catch (error) {
+                console.error('加载作者排行榜失败:', error);
+                authorsContainer.innerHTML = '<div class="text-danger text-center py-4 small">网络异常，请刷新重试</div>';
+            }
+        }
+
+        // HTML 转义辅助函数，防止 XSS 攻击
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 本地历史记录管理 (未登录状态)
+        function getLocalHistory() {
+            const historyStr = localStorage.getItem('local_search_history');
+            return historyStr ? JSON.parse(historyStr) : [];
+        }
+
+        function saveLocalHistory(keyword) {
+            if (!keyword || keyword.trim() === '') return;
+            const trimmed = keyword.trim();
+            let history = getLocalHistory();
+            // 去重
+            history = history.filter(item => item !== trimmed);
+            // 插入到最前面
+            history.unshift(trimmed);
+            // 限制最多10条
+            if (history.length > 10) {
+                history = history.slice(0, 10);
+            }
+            localStorage.setItem('local_search_history', JSON.stringify(history));
+        }
+
+        // 对指定的 input 和 dropdown 进行 Autocomplete 绑定
+        function setupAutocomplete(inputSelector, dropdownSelector) {
+            const input = document.querySelector(inputSelector);
+            const dropdown = document.querySelector(dropdownSelector);
+            if (!input || !dropdown) return;
+
+            let debounceTimer = null;
+            let activeIndex = -1; // 键盘选择的索引
+
+            function escapeHTML(str) {
+                if (!str) return '';
+                return str.replace(/[&<>'"]/g, 
+                    tag => ({
+                        '&': '&amp;',
+                        '<': '&lt;',
+                        '>': '&gt;',
+                        "'": '&#39;',
+                        '"': '&quot;'
+                    }[tag] || tag)
+                );
+            }
+
+            // 监听输入框的 input 事件 (防抖)
+            input.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                activeIndex = -1;
+                const query = input.value.trim();
+
+                if (query.length === 0) {
+                    hideDropdown();
+                    return;
+                }
+
+                debounceTimer = setTimeout(() => {
+                    fetchSuggestions(query);
+                }, 200); // 200ms 防抖
+            });
+
+            // 获取搜索建议列表
+            async function fetchSuggestions(query) {
+                try {
+                    const response = await fetch(`/api/search/suggest?keyword=${encodeURIComponent(query)}`);
+                    if (response.ok) {
+                        const suggestions = await response.json();
+                        renderSuggestions(suggestions);
+                    } else {
+                        hideDropdown();
+                    }
+                } catch (error) {
+                    console.error('获取搜索建议失败:', error);
+                    hideDropdown();
+                }
+            }
+
+            // 渲染下拉建议菜单
+            function renderSuggestions(list) {
+                if (!list || list.length === 0) {
+                    hideDropdown();
+                    return;
+                }
+
+                dropdown.innerHTML = '';
+                const query = input.value.trim();
+                const escapedQuery = escapeHTML(query);
+
+                list.forEach(item => {
+                    const escapedItem = escapeHTML(item);
+                    let highlightedText = escapedItem;
+                    if (escapedQuery) {
+                        try {
+                            const regex = new RegExp(`(${escapedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                            highlightedText = escapedItem.replace(regex, '<strong>$1</strong>');
+                        } catch (e) {
+                            // fallback
+                        }
+                    }
+
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'suggest-item';
+                    itemDiv.setAttribute('data-word', item);
+                    itemDiv.innerHTML = `
+                        <i class="fas fa-search"></i>
+                        <span class="text-truncate">${highlightedText}</span>
+                    `;
+
+                    itemDiv.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        selectWord(item);
+                    });
+
+                    dropdown.appendChild(itemDiv);
+                });
+
+                dropdown.style.display = 'block';
+            }
+
+            function selectWord(word) {
+                input.value = word;
+                hideDropdown();
+                const form = input.closest('form');
+                if (form) {
+                    const token = localStorage.getItem('token');
+                    if (!token) {
+                        saveLocalHistory(word);
+                    }
+                    form.submit();
+                }
+            }
+
+            function hideDropdown() {
+                dropdown.style.display = 'none';
+                dropdown.innerHTML = '';
+                activeIndex = -1;
+            }
+
+            // 键盘控制逻辑
+            input.addEventListener('keydown', function(e) {
+                const items = dropdown.querySelectorAll('.suggest-item');
+                if (dropdown.style.display === 'none' || items.length === 0) {
+                    return;
+                }
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIndex++;
+                    if (activeIndex >= items.length) {
+                        activeIndex = 0;
+                    }
+                    updateActiveItem(items);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIndex--;
+                    if (activeIndex < 0) {
+                        activeIndex = items.length - 1;
+                    }
+                    updateActiveItem(items);
+                } else if (e.key === 'Enter') {
+                    if (activeIndex >= 0 && activeIndex < items.length) {
+                        e.preventDefault();
+                        selectWord(items[activeIndex].getAttribute('data-word'));
+                    } else {
+                        const token = localStorage.getItem('token');
+                        if (!token && input.value.trim() !== '') {
+                            saveLocalHistory(input.value.trim());
+                        }
+                    }
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    hideDropdown();
+                }
+            });
+
+            // 更新高亮项
+            function updateActiveItem(items) {
+                items.forEach((item, index) => {
+                    if (index === activeIndex) {
+                        item.classList.add('active');
+                        item.scrollIntoView({ block: 'nearest' });
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+            }
+
+            // 点击外部隐藏
+            document.addEventListener('click', function(e) {
+                if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                    hideDropdown();
+                }
+            });
+        }
+
+        // 初始化搜索联想
+        function initSearchSuggestions() {
+            setupAutocomplete('#searchInput', '#navSuggestDropdown');
+            setupAutocomplete('#mainSearchInput', '#mainSuggestDropdown');
+            
+            // 拦截搜索表单的提交，针对未登录用户本地记录搜索词
+            const forms = ['searchForm', 'mainSearchForm'];
+            forms.forEach(formId => {
+                const form = document.getElementById(formId);
+                if (form) {
+                    form.addEventListener('submit', function() {
+                        const input = form.querySelector('input[name="keyword"]');
+                        if (input && input.value.trim() !== '') {
+                            const token = localStorage.getItem('token');
+                            if (!token) {
+                                saveLocalHistory(input.value.trim());
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
         // 初始化
         checkLoginStatus();
+        loadLeaderboards();
+        initSearchSuggestions();
     });
 </script>
 </body>

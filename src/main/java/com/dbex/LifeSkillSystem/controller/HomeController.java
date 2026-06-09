@@ -1,6 +1,7 @@
 package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.Content;
+import com.dbex.LifeSkillSystem.entity.ContentUser_view;
 import com.dbex.LifeSkillSystem.entity.Users;
 import com.dbex.LifeSkillSystem.service.UsersService;
 import com.dbex.LifeSkillSystem.service.ContentService;
@@ -103,23 +104,13 @@ public class HomeController {
                                 }
 
                                 // 缓存未命中，从数据库获取并重建
-                                List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
-                                statsSize = categoryContents.size();
-                                System.out.println("分类 " + category + " 互斥锁获取成功，已从数据库加载: " + statsSize + " 条内容");
+                                statsSize = contentService.getPublishedCountByCategory(category);
+                                System.out.println("分类 " + category + " 互斥锁获取成功，已从数据库加载数量: " + statsSize);
 
-                                if (categoryContents.isEmpty()) {
+                                List<ContentUser_view> top4Contents = contentService.getHotPublishedContentsByCategory(category, 4);
+                                if (top4Contents.isEmpty()) {
                                     displayContents = new ArrayList<>();
                                 } else {
-                                    // 按浏览量从高到低排序，取前4个最热门的内容
-                                    List<Content> top4Contents = categoryContents.stream()
-                                            .sorted((c1, c2) -> {
-                                                int views1 = c1.getViews() != null ? c1.getViews() : 0;
-                                                int views2 = c2.getViews() != null ? c2.getViews() : 0;
-                                                return Integer.compare(views2, views1);  // 降序，热门在前
-                                            })
-                                            .limit(4)
-                                            .toList();
-
                                     // 处理成适合首页显示的格式
                                     displayContents = processContentsForHomeDisplay(top4Contents);
                                 }
@@ -149,19 +140,11 @@ public class HomeController {
                     if (!loadSuccess) {
                         // 兜底查库，不写缓存
                         System.err.println("获取分类 " + category + " 互斥锁超时，执行直接查库");
-                        List<Content> categoryContents = contentService.getPublishedContentsByCategory(category);
-                        statsSize = categoryContents.size();
-                        if (categoryContents.isEmpty()) {
+                        statsSize = contentService.getPublishedCountByCategory(category);
+                        List<ContentUser_view> top4Contents = contentService.getHotPublishedContentsByCategory(category, 4);
+                        if (top4Contents.isEmpty()) {
                             displayContents = new ArrayList<>();
                         } else {
-                            List<Content> top4Contents = categoryContents.stream()
-                                    .sorted((c1, c2) -> {
-                                        int views1 = c1.getViews() != null ? c1.getViews() : 0;
-                                        int views2 = c2.getViews() != null ? c2.getViews() : 0;
-                                        return Integer.compare(views2, views1);
-                                    })
-                                    .limit(4)
-                                    .toList();
                             displayContents = processContentsForHomeDisplay(top4Contents);
                         }
                     }
@@ -218,7 +201,7 @@ public class HomeController {
     /**
      * 【辅助方法】处理内容数据显示格式（用于首页）
      *
-     * 将数据库中的Content对象转换成适合首页显示的格式
+     * 将数据库中的ContentUser_view对象转换成适合首页显示的格式
      * 处理规则：
      * 1. 保留完整标题
      * 2. 预览内容最多30个字
@@ -228,14 +211,14 @@ public class HomeController {
      * @param contents 原始内容列表
      * @return 处理后的内容列表
      */
-    private List<Map<String, Object>> processContentsForHomeDisplay(List<Content> contents) {
+    private List<Map<String, Object>> processContentsForHomeDisplay(List<ContentUser_view> contents) {
         if (contents == null || contents.isEmpty()) {
             System.out.println("警告: 传入的内容列表为空或为null");
             return new ArrayList<>();
         }
 
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Content content : contents) {
+        for (ContentUser_view content : contents) {
             try {
                 Map<String, Object> processedContent = new HashMap<>();
 
@@ -243,24 +226,20 @@ public class HomeController {
                 processedContent.put("id", content.getContentId() != null ? content.getContentId() : 0L);
                 processedContent.put("title", content.getTitle() != null ? content.getTitle() : "无标题");
                 processedContent.put("category", content.getCategory() != null ? content.getCategory() : "未分类");
-                Long userId = content.getUserId();
-                if(userId != null){
-                    try{
-                        Users user = usersService.getUserById(userId);
-                        if (user != null) processedContent.put("author", user.getUsername());
-                        else processedContent.put("author", "用户" + userId);
-                    } catch (Exception e) {
-                        System.err.println("获取用户信息失败（ID=" + userId + "): " + e.getMessage());
-                        processedContent.put("author", "用户" + userId);
-                    }
+                String author = content.getUsername();
+                if (author != null && !author.isEmpty()) {
+                    processedContent.put("author", author);
                 } else {
-                    processedContent.put("author", "匿名用户");
+                    Long userId = content.getUserId();
+                    if (userId != null) {
+                        processedContent.put("author", "用户" + userId);
+                    } else {
+                        processedContent.put("author", "匿名用户");
+                    }
                 }
 
-//                processedContent.put("authorId", content.getUserId());
-
                 // 2. 浏览量（确保不为null）
-                int views = content.getViews() != null ? content.getViews() : 1521;
+                int views = content.getViews();
                 processedContent.put("views", views);
 
                 // 3. 预览内容：正文前30个字

@@ -131,6 +131,52 @@ public class ContentController {
         return Result.success("查询成功", stats);
     }
 
+    @GetMapping("/api/content/{contentId}")
+    @ResponseBody
+    public Result<?> getContentDetail(@PathVariable Long contentId,
+                                       @RequestHeader(value = "Authorization", required = false) String token) {
+        Long userId = getUserIdFromToken(token);
+        if (userId == null) {
+            return Result.error(401, "用户未登录");
+        }
+        
+        Content content = contentService.getContentById(contentId);
+        // 只有文章所有者才能查看草稿或违规等非公开文章
+        if (!userId.equals(content.getUserId()) && !"已发布".equals(content.getStatus())) {
+            return Result.error(403, "无权查看该内容");
+        }
+        
+        return Result.success("查询成功", content);
+    }
+
+    @PutMapping("/api/content/{contentId}")
+    @ResponseBody
+    public Result<?> updateContent(@PathVariable Long contentId,
+                                   @RequestBody Content contentUpdate,
+                                   @RequestHeader(value = "Authorization", required = false) String token) {
+        Long userId = getUserIdFromToken(token);
+        if (userId == null) {
+            return Result.error(401, "用户未登录");
+        }
+
+        Content existing = contentService.getContentById(contentId);
+        if (!userId.equals(existing.getUserId())) {
+            return Result.error(403, "只能修改自己的文章");
+        }
+
+        Content updated = contentService.updateContent(contentId, contentUpdate);
+        
+        Map<String, Object> data = new HashMap<>();
+        data.put("content_id", updated.getContentId());
+        data.put("redirect_url", "/profile?refresh=true");
+
+        String message = "修改成功";
+        if ("待审核".equals(updated.getStatus())) {
+            message = "修改已提交审核，请等待审核完成";
+        }
+        return Result.success(message, data);
+    }
+
     /**
      * 从token中解析用户ID
      */

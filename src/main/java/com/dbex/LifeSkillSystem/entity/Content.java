@@ -12,6 +12,7 @@ public class Content {
     private Integer views;         // views
     private Long adminId;          // admin_id
     private Date reviewTime;       // review_time
+    private String rejectReason;   // reject_reason
 
     public Content() {
     }
@@ -103,6 +104,14 @@ public class Content {
         this.reviewTime = reviewTime;
     }
 
+    public String getRejectReason() {
+        return rejectReason;
+    }
+
+    public void setRejectReason(String rejectReason) {
+        this.rejectReason = rejectReason;
+    }
+
     @Override
     public String toString() {
         return "Content{" +
@@ -112,6 +121,7 @@ public class Content {
                 ", status='" + status + '\'' +
                 ", views=" + views +
                 ", reviewTime=" + reviewTime +
+                ", rejectReason='" + rejectReason + '\'' +
                 '}';
     }
 }

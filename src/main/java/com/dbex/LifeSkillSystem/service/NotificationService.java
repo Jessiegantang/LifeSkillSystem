@@ -24,12 +24,21 @@ public class NotificationService {
         return notificationDao.findByUserId(userId);
     }
 
+    public List<Notification> getNotificationsByUserIdPaged(Long userId, int page, int size) {
+        int offset = (page - 1) * size;
+        return notificationDao.findByUserIdPaged(userId, size, offset);
+    }
+
+    public int getTotalCount(Long userId) {
+        return notificationDao.countByUserId(userId);
+    }
+
     public List<Notification> getUnreadNotificationsByUserId(Long userId) {
         return notificationDao.findUnreadByUserId(userId);
     }
 
-    public boolean markAsRead(Long notificationId) {
-        return notificationDao.updateReadStatus(notificationId, 1) > 0;
+    public boolean markAsRead(Long notificationId, Long userId) {
+        return notificationDao.updateReadStatus(notificationId, userId, 1) > 0;
     }
 
     public boolean markAllAsRead(Long userId) {

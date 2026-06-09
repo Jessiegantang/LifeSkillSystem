@@ -31,9 +31,9 @@ public class ContentDao {
 
     // --- 1. 新增内容 ---
     public int insert(Content content) {
-        // ✅ 确认列名：user_id, status, title, body, category, views, admin_id, review_time
-        String sql = "INSERT INTO content(user_id, status, title, body, category, views, admin_id, review_time) " +
-                "VALUES(?, ?, ?, ?, ?, ?, ?, ?)";
+        // ✅ 确认列名：user_id, status, title, body, category, views, admin_id, review_time, reject_reason
+        String sql = "INSERT INTO content(user_id, status, title, body, category, views, admin_id, review_time, reject_reason) " +
+                "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
         int rows = jdbcTemplate.update(connection -> {
@@ -69,6 +69,9 @@ public class ContentDao {
                 ps.setTimestamp(8, null);
             }
 
+            // 9. reject_reason
+            ps.setString(9, content.getRejectReason());
+
             return ps;
         }, keyHolder);
 
@@ -89,7 +92,7 @@ public class ContentDao {
 
     // --- 5. 更新内容 ---
     public int update(Content content) {
-        String sql = "UPDATE content SET title = ?, body = ?, category = ?, status = ?, admin_id = ?, review_time = ? " +
+        String sql = "UPDATE content SET title = ?, body = ?, category = ?, status = ?, admin_id = ?, review_time = ?, reject_reason = ? " +
                 "WHERE content_id = ?";
         return jdbcTemplate.update(sql,
                 content.getTitle(),
@@ -98,6 +101,7 @@ public class ContentDao {
                 content.getStatus(),
                 content.getAdminId(),
                 content.getReviewTime(),
+                content.getRejectReason(),
                 content.getContentId());
     }
 
@@ -105,6 +109,12 @@ public class ContentDao {
     public int updateStatus(Long contentId, String status) {
         String sql = "UPDATE content SET status = ? WHERE content_id = ?";
         return jdbcTemplate.update(sql, status, contentId);
+    }
+
+    // 新增：更新内容状态与拒绝原因
+    public int updateStatusWithReason(Long contentId, String status, String rejectReason) {
+        String sql = "UPDATE content SET status = ?, reject_reason = ? WHERE content_id = ?";
+        return jdbcTemplate.update(sql, status, rejectReason, contentId);
     }
 
     // --- 7. 审核内容 ---
@@ -154,6 +164,7 @@ public class ContentDao {
                 c.setViews(rs.getInt("views"));
                 c.setStatus(rs.getString("status"));
                 c.setReviewTime(rs.getTimestamp("review_time")); // 假设你数据库有这个时间字段
+                c.setRejectReason(rs.getString("reject_reason"));
                 return c;
             }
         });
@@ -192,6 +203,21 @@ public class ContentDao {
         }
     }
 //    =====================kuang end========================
+
+    public List<ContentUser_view> findHotContentsByCategory_con_user_view(String category, int limit) {
+        String sql = "SELECT c.content_id, c.title, c.body, c.category, u.username, c.views, c.user_id, c.status, c.review_time " +
+                     "FROM content c LEFT JOIN users u ON c.user_id = u.user_id " +
+                     "WHERE c.category = ? AND c.status = '已发布' " +
+                     "ORDER BY c.views DESC LIMIT ?";
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(ContentUser_view.class), category, limit);
+    }
+
+    public int countByCategoryAndStatus(String category, String status) {
+        String sql = "SELECT COUNT(*) FROM content WHERE category = ? AND status = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, category, status);
+        return count != null ? count : 0;
+    }
+
 
 
     // --- 13. 按分类查询内容 ---

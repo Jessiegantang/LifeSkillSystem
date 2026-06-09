@@ -114,7 +114,7 @@ public class NotificationSystemTest {
         System.out.println("[Test] 新增两封通知后未读数量: " + unreadCountAfterTwoAudits);
 
         // 3.1 标记其中一封为已读
-        boolean markSuccess = notificationService.markAsRead(cleanAuditNotification.getNotificationId());
+        boolean markSuccess = notificationService.markAsRead(cleanAuditNotification.getNotificationId(), testUserId);
         assertThat(markSuccess).isTrue();
 
         int unreadCountAfterOneRead = notificationService.getUnreadCount(testUserId);

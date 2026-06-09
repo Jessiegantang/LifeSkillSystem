@@ -52,6 +52,17 @@ public class EsSyncConsumer {
                     return;
                 }
 
+                // 只有已发布状态的内容才保存到 ES 索引中，非已发布状态的则确保从 ES 中删除
+                if (!"已发布".equals(view.getStatus())) {
+                    System.out.println("[EsSyncConsumer] 文章ID: " + contentId + " 当前状态为: " + view.getStatus() + "，非'已发布'。不进入ES索引，尝试从ES中删除（如果存在）");
+                    if (contentRepository.existsById(contentId)) {
+                        contentRepository.deleteById(contentId);
+                        System.out.println("[EsSyncConsumer] 已从ES中删除非'已发布'的文章, ID: " + contentId);
+                    }
+                    channel.basicAck(deliveryTag, false);
+                    return;
+                }
+
                 // 转换为ContentDocument
                 ContentDocument doc = new ContentDocument();
                 doc.setContentId(view.getContentId());

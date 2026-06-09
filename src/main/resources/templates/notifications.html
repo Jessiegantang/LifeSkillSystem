@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知中心 - 生活研究所</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <style>
+        :root {
+            --blue-primary: #0066ff;
+            --blue-dark: #0052cc;
+            --blue-light: #4d94ff;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, #4d94ff 100%);
+            box-shadow: 0 4px 20px rgba(0, 102, 255, 0.15);
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+        .navbar-brand {
+            font-weight: normal;
+            color: white !important;
+            font-size: 1.4rem;
+        }
+
+        .navbar-brand i {
+            background: white;
+            color: var(--blue-primary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 20px;
+            margin: 0 2px;
+        }
+
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem 0;
+        }
+
+        .notification-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.25s ease;
+            position: relative;
+            border-radius: var(--radius-md);
+            margin-bottom: 0.75rem;
+            background-color: var(--card-bg);
+        }
+
+        .notification-item.unread {
+            background-color: #f0f7ff;
+            border-left: 4px solid var(--blue-primary);
+        }
+
+        .notification-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.08);
+        }
+
+        .notification-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+
+        .icon-audit-success {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .icon-audit-fail {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .icon-system {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .notification-content {
+            flex-grow: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.35rem;
+            font-size: 1rem;
+        }
+
+        .notification-item.unread .notification-title {
+            font-weight: 700;
+        }
+
+        .notification-text {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 0.5rem;
+        }
+
+        .notification-time {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .unread-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--blue-primary);
+            border-radius: 50%;
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+        }
+
+        .notification-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 0.5rem;
+        }
+
+        .action-link {
+            font-size: 0.85rem;
+            color: var(--blue-primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .action-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-mark-read {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            transition: all 0.2s;
+        }
+
+        .btn-mark-read:hover {
+            background-color: var(--blue-primary);
+            border-color: var(--blue-primary);
+            color: white;
+        }
+
+        .pagination .page-link {
+            border: none;
+            color: var(--text-light);
+            border-radius: 8px;
+            margin: 0 4px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background: linear-gradient(135deg, var(--blue-primary) 0%, var(--blue-light) 100%);
+            color: white;
+        }
+
+        .pagination .page-link:hover {
+            background-color: rgba(0, 102, 255, 0.1);
+            color: var(--blue-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 5rem 2rem;
+            color: var(--text-light);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state p {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .footer {
+            background-color: #0f172a;
+            color: #cbd5e1;
+            padding-top: 3rem;
+            padding-bottom: 3rem;
+            margin-top: auto;
+        }
+
+        .footer h5 {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+        }
+
+        .footer a {
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer a:hover {
+            color: white;
+        }
+
+        .footer ul li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="/">
+            <i class="fas fa-book-open"></i>
+            <span>生活研究所</span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarContent">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarContent">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/">
+                        <i class="fas fa-home me-1"></i> 首页
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/content/create">
+                        <i class="fas fa-edit me-1"></i> 发布笔记
+                    </a>
+                </li>
+            </ul>
+
+            <div class="auth-buttons" id="authButtonsContainer">
+                <!-- 动态身份验证区域 -->
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- 主内容区 -->
+<main class="main-content">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="notification-card">
+                    <div class="notification-header">
+                        <h2 class="h4 mb-0 fw-bold d-flex align-items-center">
+                            <i class="fas fa-bell me-2 text-primary"></i>
+                            通知中心 <span class="badge bg-secondary ms-2" id="unreadTitleBadge" style="display: none;">0</span>
+                        </h2>
+                        <button class="btn btn-sm btn-outline-primary" id="btnReadAll" style="display: none;">
+                            <i class="fas fa-check-double me-1"></i> 全部标记为已读
+                        </button>
+                    </div>
+
+                    <!-- 通知列表容器 -->
+                    <div id="notificationList">
+                        <!-- 骨架屏加载状态 -->
+                        <div class="text-center py-5" id="loadingSpinner">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 分页组件 -->
+                    <nav class="mt-4" id="paginationNav" style="display: none;">
+                        <ul class="pagination justify-content-center" id="paginationContainer">
+                            <!-- 动态加载页码 -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 页脚 -->
+<footer class="footer py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <h5>生活研究所</h5>
+                <p class="mt-3 mb-0">发现和分享生活中的实用技能，让生活更有品质。</p>
+            </div>
+            <div class="col-md-2 mb-4 mb-md-0">
+                <h5>导航</h5>
+                <ul class="list-unstyled mt-3">
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/content/create">发布笔记</a></li>
+                </ul>
+            </div>
+            <div class="col-md-2 mb-4 mb-md-0">
+                <h5>帮助</h5>
+                <ul class="list-unstyled mt-3">
+                    <li><a href="#">新手指南</a></li>
+                    <li><a href="#">常见问题</a></li>
+                    <li><a href="#">社区准则</a></li>
+                    <li><a href="#">隐私政策</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h5>联系我们</h5>
+                <ul class="list-unstyled mt-3">
+                    <li class="mb-2">
+                        <i class="fas fa-envelope me-2"></i>contact@lifeskill.com
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-phone me-2"></i>(010) 1234-5678
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <hr class="bg-secondary my-5">
+        <div class="text-center">
+            <p class="mb-0">&copy; 2026 生活研究所 版权所有</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        // 强登录限制，无Token重定向至登录
+        if (!token || !username) {
+            window.location.href = '/login';
+            return;
+        }
+
+        let currentPage = 1;
+        const pageSize = 10;
+
+        // 初始化导航栏
+        setupNavbar();
+        // 加载通知数据
+        loadNotifications(currentPage);
+
+        // 设置导航栏
+        function setupNavbar() {
+            const authContainer = document.getElementById('authButtonsContainer');
+            if (!authContainer) return;
+
+            authContainer.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <a href="/notifications" class="text-white position-relative me-4 text-decoration-none">
+                        <i class="fas fa-bell fa-lg"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                              id="navNotificationBadge" style="display: none; font-size: 0.65rem; padding: 0.25em 0.5em;">0</span>
+                    </a>
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user me-1"></i>
+                            <span>${username}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人中心</a></li>
+                            <li><a class="dropdown-item active" href="/notifications"><i class="fas fa-bell me-2"></i>通知中心</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a></li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+
+            // 登出逻辑
+            document.getElementById('logoutBtn').addEventListener('click', async function(e) {
+                e.preventDefault();
+                try {
+                    await fetch('/api/logout', {
+                        method: 'POST',
+                        headers: { 'Authorization': token }
+                    });
+                } catch(err) {
+                    console.error('Logout request failed:', err);
+                } finally {
+                    localStorage.clear();
+                    window.location.href = '/login';
+                }
+            });
+
+            // 获取未读通知数量
+            fetchUnreadCount();
+        }
+
+        // 获取未读计数
+        async function fetchUnreadCount() {
+            try {
+                const response = await fetch('/api/notifications/unread-count', {
+                    headers: { 'Authorization': token }
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    const count = result.data.unreadCount;
+                    const badge = document.getElementById('navNotificationBadge');
+                    const titleBadge = document.getElementById('unreadTitleBadge');
+                    const btnReadAll = document.getElementById('btnReadAll');
+
+                    if (count > 0) {
+                        if (badge) {
+                            badge.textContent = count;
+                            badge.style.display = 'inline-block';
+                        }
+                        if (titleBadge) {
+                            titleBadge.textContent = count;
+                            titleBadge.style.display = 'inline-block';
+                        }
+                        if (btnReadAll) {
+                            btnReadAll.style.display = 'block';
+                        }
+                    } else {
+                        if (badge) badge.style.display = 'none';
+                        if (titleBadge) titleBadge.style.display = 'none';
+                        if (btnReadAll) btnReadAll.style.display = 'none';
+                    }
+                }
+            } catch (error) {
+                console.error('Fetch unread count failed:', error);
+            }
+        }
+
+        // 分页获取通知列表
+        async function loadNotifications(page) {
+            currentPage = page;
+            const container = document.getElementById('notificationList');
+            const spinner = document.getElementById('loadingSpinner');
+            const paginatorNav = document.getElementById('paginationNav');
+
+            if (spinner) spinner.style.display = 'block';
+
+            try {
+                const response = await fetch(`/api/notifications/page?page=${page}&size=${pageSize}`, {
+                    headers: { 'Authorization': token }
+                });
+                const result = await response.json();
+
+                if (spinner) spinner.style.display = 'none';
+
+                if (result.code === 200) {
+                    const list = result.data.list || [];
+                    const total = result.data.total || 0;
+                    const totalPages = result.data.pages || 0;
+
+                    if (list.length === 0) {
+                        renderEmptyState();
+                        paginatorNav.style.display = 'none';
+                    } else {
+                        renderNotificationList(list);
+                        renderPaginator(totalPages, currentPage);
+                        paginatorNav.style.display = 'block';
+                    }
+                    // 重新抓取一次未读数
+                    fetchUnreadCount();
+                } else {
+                    container.innerHTML = `<div class="alert alert-danger">获取通知失败: ${result.message}</div>`;
+                }
+            } catch (error) {
+                if (spinner) spinner.style.display = 'none';
+                container.innerHTML = `<div class="alert alert-danger">网络异常，请稍后重试。</div>`;
+                console.error('Load notifications failed:', error);
+            }
+        }
+
+        // 渲染空白状态
+        function renderEmptyState() {
+            const container = document.getElementById('notificationList');
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="far fa-bell-slash"></i>
+                    <p class="text-muted">暂无任何通知消息</p>
+                </div>
+            `;
+        }
+
+        // 渲染通知列表
+        function renderNotificationList(list) {
+            const container = document.getElementById('notificationList');
+            container.innerHTML = '';
+
+            list.forEach(item => {
+                const isUnread = item.isRead === 0;
+                const dateStr = formatDate(item.createTime);
+
+                // 根据通知类型及内容设置不同的图标和色彩
+                let iconClass = 'fas fa-info-circle';
+                let iconTheme = 'icon-system';
+                
+                if (item.type === 'AUDIT') {
+                    if (item.title && item.title.includes('通过')) {
+                        iconClass = 'fas fa-check-circle';
+                        iconTheme = 'icon-audit-success';
+                    } else {
+                        iconClass = 'fas fa-times-circle';
+                        iconTheme = 'icon-audit-fail';
+                    }
+                }
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `notification-item ${isUnread ? 'unread' : ''}`;
+                itemDiv.dataset.id = item.notificationId;
+
+                itemDiv.innerHTML = `
+                    <div class="notification-icon ${iconTheme}">
+                        <i class="${iconClass}"></i>
+                    </div>
+                    <div class="notification-content">
+                        <div class="notification-title">${escapeHtml(item.title)}</div>
+                        <div class="notification-text">${escapeHtml(item.message)}</div>
+                        <div class="d-flex align-items-center justify-content-between mt-2">
+                            <span class="notification-time"><i class="far fa-clock me-1"></i>${dateStr}</span>
+                            <div class="notification-actions">
+                                ${item.contentId ? `<a href="/detail/${item.contentId}" class="action-link detail-link" data-id="${item.notificationId}"><i class="far fa-file-alt me-1"></i>查看详情</a>` : ''}
+                                ${isUnread ? `<button class="btn-mark-read" data-id="${item.notificationId}"><i class="fas fa-check me-1"></i>标为已读</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    ${isUnread ? '<div class="unread-dot"></div>' : ''}
+                `;
+
+                container.appendChild(itemDiv);
+            });
+
+            // 绑定事件监听
+            bindActionEvents();
+        }
+
+        // 绑定动作事件
+        function bindActionEvents() {
+            // 点击“标记为已读”按钮
+            document.querySelectorAll('.btn-mark-read').forEach(button => {
+                button.addEventListener('click', async function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const id = this.dataset.id;
+                    await markNotificationAsRead(id);
+                });
+            });
+
+            // 点击“查看详情”链接
+            document.querySelectorAll('.detail-link').forEach(link => {
+                link.addEventListener('click', async function(e) {
+                    const id = this.dataset.id;
+                    // 同步发起标记已读请求，不阻塞跳转
+                    try {
+                        await fetch(`/api/notifications/${id}/read`, {
+                            method: 'POST',
+                            headers: { 'Authorization': token }
+                        });
+                    } catch(err) {
+                        console.error('Mark read failed:', err);
+                    }
+                });
+            });
+        }
+
+        // 标记单条已读 API 调用
+        async function markNotificationAsRead(id) {
+            try {
+                const response = await fetch(`/api/notifications/${id}/read`, {
+                    method: 'POST',
+                    headers: { 'Authorization': token }
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    // 渐变更新 UI 样式
+                    const item = document.querySelector(`.notification-item[data-id="${id}"]`);
+                    if (item) {
+                        item.classList.remove('unread');
+                        const dot = item.querySelector('.unread-dot');
+                        if (dot) dot.remove();
+                        const btn = item.querySelector('.btn-mark-read');
+                        if (btn) btn.remove();
+                    }
+                    // 重新获取未读计数
+                    fetchUnreadCount();
+                }
+            } catch (error) {
+                console.error('Mark notification as read failed:', error);
+            }
+        }
+
+        // 全部标记已读
+        const btnReadAll = document.getElementById('btnReadAll');
+        if (btnReadAll) {
+            btnReadAll.addEventListener('click', async function(e) {
+                e.preventDefault();
+                if (!confirm('确定要将所有通知标记为已读吗？')) return;
+
+                try {
+                    const response = await fetch('/api/notifications/read-all', {
+                        method: 'POST',
+                        headers: { 'Authorization': token }
+                    });
+                    const result = await response.json();
+                    if (result.code === 200) {
+                        // 重新载入当前页数据
+                        loadNotifications(currentPage);
+                    }
+                } catch (error) {
+                    console.error('Mark all read failed:', error);
+                }
+            });
+        }
+
+        // 渲染分页器
+        function renderPaginator(totalPages, currentPage) {
+            const paginator = document.getElementById('paginationContainer');
+            paginator.innerHTML = '';
+
+            if (totalPages <= 1) return;
+
+            // 上一页
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" data-page="${currentPage - 1}"><i class="fas fa-angle-left"></i></a>`;
+            paginator.appendChild(prevLi);
+
+            // 页码数字
+            for (let i = 1; i <= totalPages; i++) {
+                const pageLi = document.createElement('li');
+                pageLi.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                pageLi.innerHTML = `<a class="page-link" href="#" data-page="${i}">${i}</a>`;
+                paginator.appendChild(pageLi);
+            }
+
+            // 下一页
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" data-page="${currentPage + 1}"><i class="fas fa-angle-right"></i></a>`;
+            paginator.appendChild(nextLi);
+
+            // 绑定分页点击事件
+            paginator.querySelectorAll('.page-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetPage = parseInt(this.dataset.page);
+                    if (targetPage > 0 && targetPage <= totalPages && targetPage !== currentPage) {
+                        loadNotifications(targetPage);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            });
+        }
+
+        // 日期时间格式化辅助方法
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            const h = String(date.getHours()).padStart(2, '0');
+            const min = String(date.getMinutes()).padStart(2, '0');
+            return `${y}-${m}-${d} ${h}:${min}`;
+        }
+
+        // HTML 转义防 XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    });
+</script>
+</body>
+</html>

@@ -40,6 +40,30 @@ public class NotificationController {
         return Result.success("查询成功", notifications);
     }
 
+    // 分页获取通知列表
+    @GetMapping("/page")
+    public Result<?> getMyNotificationsPaged(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestHeader(value = "Authorization", required = false) String token) {
+        Long userId = getUserIdFromToken(token);
+        if (userId == null) {
+            return Result.error(401, "用户未登录");
+        }
+
+        List<Notification> list = notificationService.getNotificationsByUserIdPaged(userId, page, size);
+        int total = notificationService.getTotalCount(userId);
+
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("list", list);
+        data.put("total", total);
+        data.put("page", page);
+        data.put("size", size);
+        data.put("pages", (int) Math.ceil((double) total / size));
+
+        return Result.success("查询成功", data);
+    }
+
     // 获取未读通知数量
     @GetMapping("/unread-count")
     public Result<?> getUnreadCount(@RequestHeader(value = "Authorization", required = false) String token) {
@@ -61,7 +85,7 @@ public class NotificationController {
         if (userId == null) {
             return Result.error(401, "用户未登录");
         }
-        boolean success = notificationService.markAsRead(notificationId);
+        boolean success = notificationService.markAsRead(notificationId, userId);
         return success ? Result.success("标记成功", null) : Result.error(400, "操作失败");
     }
 

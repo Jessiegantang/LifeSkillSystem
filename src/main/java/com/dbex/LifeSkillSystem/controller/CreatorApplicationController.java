@@ -1,9 +1,13 @@
 package com.dbex.LifeSkillSystem.controller;
 
 import com.dbex.LifeSkillSystem.entity.CreatorApplication;
+import com.dbex.LifeSkillSystem.entity.Users;
 import com.dbex.LifeSkillSystem.service.CreatorApplicationService;
+import com.dbex.LifeSkillSystem.service.UsersService;
 import com.dbex.LifeSkillSystem.common.Result;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +24,9 @@ public class CreatorApplicationController {
     @Autowired
     private CreatorApplicationService creatorApplicationService;
 
+    @Autowired
+    private UsersService usersService;
+
     /**
      * 1. 用户提交申请
      * 请求方式: POST
@@ -29,6 +36,17 @@ public class CreatorApplicationController {
     @PostMapping("/submit")
     public Result<?> submitApplication(@RequestBody CreatorApplication application) {
         try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth == null || !auth.isAuthenticated()) {
+                return Result.error(401, "请先登录");
+            }
+            String username = auth.getName();
+            Users user = usersService.getUserInfo(username);
+            if (user == null) {
+                return Result.error(401, "用户不存在");
+            }
+            application.setUserId(user.getUserId());
+
             boolean success = creatorApplicationService.submitApplication(application);
             if (success) {
                 return Result.success("申请提交成功，请等待审核", null);
@@ -48,6 +66,21 @@ public class CreatorApplicationController {
     @GetMapping("/user/{userId}")
     public Result<?> getUserApplications(@PathVariable Long userId) {
         try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth == null || !auth.isAuthenticated()) {
+                return Result.error(401, "请先登录");
+            }
+            String username = auth.getName();
+            Users user = usersService.getUserInfo(username);
+            if (user == null) {
+                return Result.error(401, "用户不存在");
+            }
+            boolean isAdmin = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            if (!user.getUserId().equals(userId) && !isAdmin) {
+                return Result.error(403, "无权访问此用户的申请记录");
+            }
+
             List<CreatorApplication> list = creatorApplicationService.getUserApplications(userId);
             return Result.success("查询成功", list);
         } catch (Exception e) {
