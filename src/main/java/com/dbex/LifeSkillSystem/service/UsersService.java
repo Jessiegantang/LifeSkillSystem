@@ -27,7 +27,7 @@ public class UsersService {
     private BCryptPasswordEncoder passwordEncoder;
 
     /**
-     * 用户登录 - 方式1：先查用户名，再比对密码（更灵活，可以添加状态检查）
+     * 用户登录 - 方式：先查用户名，再比对密码（更灵活，可以添加状态检查）
      * @return 登录成功返回 User 对象，失败返回 null
      */
     public Users login(String username, String password) {
@@ -35,20 +35,6 @@ public class UsersService {
         // BCrypt密码比对
         if (user != null && passwordEncoder.matches(password, user.getPassword())) {
             // 检查账号状态，如果是被封禁 'banned'，可以根据需求拦截
-            if ("banned".equals(user.getAccountStatus())) {
-                throw new RuntimeException("该账号已被封禁");
-            }
-            return user;
-        }
-        return null;
-    }
-
-    /**
-     * 用户登录 - 方式2：直接通过用户名和密码查询（更直接）
-     */
-    public Users loginDirect(String username, String password) {
-        Users user = usersDao.findByUsername(username);
-        if (user != null && passwordEncoder.matches(password, user.getPassword())) {
             if ("banned".equals(user.getAccountStatus())) {
                 throw new RuntimeException("该账号已被封禁");
             }

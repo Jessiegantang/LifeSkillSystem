@@ -92,32 +92,7 @@ public class ContentService {
             return stats;
         }
 
-        stats = new HashMap<>();
-        List<Content> contentList = contentDao.findByUserId(userId);
-
-        // 统计各种状态
-        long draftCount = contentList.stream()
-                .filter(c -> "草稿".equals(c.getStatus()))
-                .count();
-
-        long pendingCount = contentList.stream()
-                .filter(c -> "待审核".equals(c.getStatus()))
-                .count();
-
-        long publishedCount = contentList.stream()
-                .filter(c -> "已发布".equals(c.getStatus()))
-                .count();
-
-        // 总浏览量
-        int totalViews = contentList.stream()
-                .mapToInt(c -> c.getViews() != null ? c.getViews() : 0)
-                .sum();
-
-        stats.put("total", contentList.size());
-        stats.put("draftCount", draftCount);
-        stats.put("pendingCount", pendingCount);
-        stats.put("publishedCount", publishedCount);
-        stats.put("totalViews", totalViews);
+        stats = contentDao.getUserContentStats(userId);
 
         // 写入 Redis 缓存，过期时间为 30 分钟 + 随机秒数防雪崩
         int randomSeconds = 1800 + java.util.concurrent.ThreadLocalRandom.current().nextInt(301);

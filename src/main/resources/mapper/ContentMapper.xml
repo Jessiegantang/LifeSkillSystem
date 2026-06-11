@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+    ContentMapper.xml — 内容 Mapper XML 扩展文件
+
+    说明：处理 Content 关联查询、用户统计单条SQL聚合，以及动态 SQL 拼接。
+-->
+<mapper namespace="com.dbex.LifeSkillSystem.mapper.ContentMapper">
+
+    <!-- Explicit ResultMap for ContentUser_view to handle custom snake_case property `review_time` safely -->
+    <resultMap id="ContentUserViewMap" type="com.dbex.LifeSkillSystem.entity.ContentUser_view">
+        <id property="contentId" column="content_id" />
+        <result property="title" column="title" />
+        <result property="body" column="body" />
+        <result property="category" column="category" />
+        <result property="username" column="username" />
+        <result property="views" column="views" />
+        <result property="userId" column="user_id" />
+        <result property="status" column="status" />
+        <result property="review_time" column="review_time" />
+    </resultMap>
+
+    <!-- 1. 获取用户内容统计 (单条 SQL 聚合，解决 Java 内存流统计的性能开销) -->
+    <select id="getUserContentStats" resultType="map">
+        SELECT 
+            COUNT(*) AS "total",
+            COUNT(CASE WHEN status = '草稿' THEN 1 END) AS "draftCount",
+            COUNT(CASE WHEN status = '待审核' THEN 1 END) AS "pendingCount",
+            COUNT(CASE WHEN status = '已发布' THEN 1 END) AS "publishedCount",
+            COALESCE(SUM(views), 0) AS "totalViews"
+        FROM content
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 2. 根据状态和分类查询 ContentUser_view 视图列表 -->
+    <!-- 优化：将隐式 JOIN 改为显式 INNER JOIN，并修复 status=?and 语法空格问题 -->
+    <select id="findByStatus_con_user_view" resultMap="ContentUserViewMap">
+        SELECT 
+            c.content_id, c.title, c.body, c.category, u.username, c.views, c.user_id, c.status, c.review_time
+        FROM content c
+        INNER JOIN users u ON u.user_id = c.user_id
+        WHERE c.status = #{status}
+        <if test="category != null and category != 'all-content'">
+            AND c.category = #{category}
+        </if>
+        ORDER BY c.content_id
+    </select>
+
+    <!-- 3. 根据内容 ID 查询 ContentUser_view 视图详情 -->
+    <select id="findByConID_con_user_view" resultMap="ContentUserViewMap">
+        SELECT 
+            c.content_id, c.title, c.category, c.body, c.views, u.username, u.user_id, c.status, c.review_time
+        FROM content c
+        INNER JOIN users u ON u.user_id = c.user_id
+        WHERE c.content_id = #{contentId}
+    </select>
+
+    <!-- 4. 查询所有 ContentUser_view 视图列表 -->
+    <select id="findAll_con_user_view" resultMap="ContentUserViewMap">
+        SELECT 
+            c.content_id, c.title, c.body, c.category, u.username, c.views, c.user_id, c.status, c.review_time
+        FROM content c
+        INNER JOIN users u ON u.user_id = c.user_id
+        <if test="category != null and category != 'all-content'">
+            WHERE c.category = #{category}
+        </if>
+        ORDER BY c.content_id
+    </select>
+
+    <!-- 5. 获取分类下的热门 ContentUser_view 视图列表 -->
+    <select id="findHotContentsByCategory_con_user_view" resultMap="ContentUserViewMap">
+        SELECT 
+            c.content_id, c.title, c.body, c.category, u.username, c.views, c.user_id, c.status, c.review_time
+        FROM content c
+        LEFT JOIN users u ON c.user_id = u.user_id
+        WHERE c.category = #{category} AND c.status = '已发布'
+        ORDER BY c.views DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 6. 获取待审核内容视图列表 -->
+    <select id="getPendingContent" resultMap="ContentUserViewMap">
+        SELECT * FROM content_pending_view
+    </select>
+
+</mapper>

@@ -1,33 +1,30 @@
 package com.dbex.LifeSkillSystem.Dao;
 
 import com.dbex.LifeSkillSystem.entity.OperationLog;
+import com.dbex.LifeSkillSystem.mapper.OperationLogMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.BeanPropertyRowMapper;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * OperationLogDao — 操作日志数据访问层
+ *
+ * <p><b>重构说明（v2）</b>：已从 JdbcTemplate 迁移至 MyBatis Mapper 模式。
+ * 本类保持原有 Bean 名称和方法签名不变，Service 层零修改。
+ * 实际 SQL 执行委托给 {@link OperationLogMapper}。
+ */
 @Repository
 public class OperationLogDao {
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private OperationLogMapper operationLogMapper;
 
     public int insert(OperationLog log) {
-        String sql = "INSERT INTO operation_log(operator, operation_time, interface_path, operation_type, request_params, execution_result) " +
-                     "VALUES(?, ?, ?, ?, ?, ?)";
-        return jdbcTemplate.update(sql,
-                log.getOperator(),
-                new java.sql.Timestamp(log.getOperationTime().getTime()),
-                log.getInterfacePath(),
-                log.getOperationType(),
-                log.getRequestParams(),
-                log.getExecutionResult());
+        return operationLogMapper.insert(log);
     }
 
     public List<OperationLog> findAll() {
-        String sql = "SELECT * FROM operation_log ORDER BY log_id DESC";
-        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(OperationLog.class));
+        return operationLogMapper.findAll();
     }
 }
