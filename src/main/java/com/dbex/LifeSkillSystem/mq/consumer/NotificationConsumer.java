@@ -23,12 +23,13 @@ public class NotificationConsumer {
     public void handleNotification(Map<String, Object> messageBody, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
         System.out.println("[NotificationConsumer] 收到通知消息: " + messageBody);
         try {
+            //从messageBody解析数据
             Long userId = Long.valueOf(messageBody.get("userId").toString());
             Long contentId = messageBody.get("contentId") != null ? Long.valueOf(messageBody.get("contentId").toString()) : null;
             String type = messageBody.get("type").toString();
             String title = messageBody.get("title").toString();
             String message = messageBody.get("message").toString();
-
+            //构建Notification实体类对象
             Notification notification = new Notification();
             notification.setUserId(userId);
             notification.setContentId(contentId);

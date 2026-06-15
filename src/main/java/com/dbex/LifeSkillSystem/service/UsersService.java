@@ -81,6 +81,7 @@ public class UsersService {
     public Users getUserInfo(String username) {
         if (username == null || username.isEmpty()) return null;
         String key = "user:info:username:" + username;
+        //检查缓存命中
         Users user = (Users) redisTemplate.opsForValue().get(key);
         if (user != null) {
             if (Long.valueOf(-1L).equals(user.getUserId())) {
@@ -94,6 +95,7 @@ public class UsersService {
         int maxRetries = 10;
         int retryCount = 0;
         while (retryCount < maxRetries) {
+            //检查缓存命中
             user = (Users) redisTemplate.opsForValue().get(key);
             if (user != null) {
                 if (Long.valueOf(-1L).equals(user.getUserId())) {
@@ -101,7 +103,7 @@ public class UsersService {
                 }
                 return user;
             }
-
+            //获取互斥锁
             Boolean acquired = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 5, TimeUnit.SECONDS);
             if (Boolean.TRUE.equals(acquired)) {
                 try {
@@ -111,16 +113,17 @@ public class UsersService {
                         if (Long.valueOf(-1L).equals(user.getUserId())) {
                             return null;
                         }
-                        return user;
+                        return user;//Double-Check 命中返回数据
                     }
-
+                    //没命中 查数据库
                     user = usersDao.findByUsername(username);
                     if (user != null) {
+                        //数据库无数据
                         int randomSeconds = 3600 + java.util.concurrent.ThreadLocalRandom.current().nextInt(601);
                         redisTemplate.opsForValue().set(key, user, randomSeconds, TimeUnit.SECONDS);
                         redisTemplate.opsForValue().set("user:info:id:" + user.getUserId(), user, randomSeconds, TimeUnit.SECONDS);
                     } else {
-                        // 缓存空值防止缓存穿透，TTL为5分钟
+                        // 数据库有数据，写入缓存，缓存空值防止缓存穿透，TTL为5分钟
                         Users nullUser = new Users();
                         nullUser.setUserId(-1L);
                         nullUser.setUsername("null_placeholder");
@@ -214,7 +217,7 @@ public class UsersService {
                 retryCount++;
             }
         }
-        return usersDao.findById(userId); // 兜底
+        return usersDao.findById(userId); // 兜底 没拿到锁
     }
 
     /**

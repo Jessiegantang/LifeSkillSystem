@@ -46,6 +46,9 @@ public class AdminService_new {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
+    @Autowired
+    private UsersService usersService;
+
     // 管理员登录
     public Admin login(String adminName, String password) {
         Admin admin = adminDao.findByAdminName(adminName);
@@ -103,7 +106,7 @@ public class AdminService_new {
 
     // 用户管理列表
     public List<Users> getUsers() {
-        return usersDao.findAll();
+        return usersService.getAllUsers();
     }
 
     // 敏感词管理列表
@@ -318,8 +321,7 @@ public class AdminService_new {
 
     // 封禁/解封用户
     public boolean changeUserStatus(Long userId, String status) {
-        int result = usersDao.updateStatus(userId, status);
-        return result > 0;
+        return usersService.changeUserStatus(userId, status);
     }
     // 获取单个用户详情
     public Users getUserById(Long userId) {
@@ -328,8 +330,8 @@ public class AdminService_new {
             throw new IllegalArgumentException("用户ID不能为空");
         }
 
-        // 通过DAO查找用户
-        Users user = usersDao.findById(userId);
+        // 通过 UserService 查找用户（带 Redis 缓存和锁机制）
+        Users user = usersService.getUserById(userId);
 
         // 检查用户是否存在
         if (user == null) {

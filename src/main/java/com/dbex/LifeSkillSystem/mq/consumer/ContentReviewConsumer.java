@@ -82,6 +82,7 @@ public class ContentReviewConsumer {
         }
     }
 
+    //辅助发送通知消息
     private void sendAuditNotification(Content content, String status) {
         try {
             java.util.Map<String, Object> messageBody = new java.util.HashMap<>();
