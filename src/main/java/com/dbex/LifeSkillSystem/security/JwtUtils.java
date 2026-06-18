@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -15,14 +16,14 @@ import java.util.Map;
 @Component
 public class JwtUtils {
 
-    // A secure 256-bit key for HMAC-SHA
-    private static final String SECRET_KEY = "your-super-secret-key-that-needs-to-be-at-least-256-bits-long-for-hmac-sha-algorithm-256";
-    private static final long EXPIRATION_TIME = 86400000; // 24 hours in milliseconds
-
     private final Key signingKey;
+    private final long expirationTime;
 
-    public JwtUtils() {
-        this.signingKey = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+    public JwtUtils(
+            @Value("${app.jwt.secret:dev-only-jwt-secret-change-me-before-production-256-bits}") String secretKey,
+            @Value("${app.jwt.expiration-ms:86400000}") long expirationTime) {
+        this.signingKey = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+        this.expirationTime = expirationTime;
     }
 
     /**
@@ -38,7 +39,7 @@ public class JwtUtils {
                 .setClaims(claims)
                 .setSubject(username)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
+                .setExpiration(new Date(System.currentTimeMillis() + expirationTime))
                 .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>内容管理系统 - 管理员后台</title>
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
             margin: 0;
@@ -702,6 +702,420 @@
         .tab-btn.active {
             color: var(--primary-color);
             border-bottom-color: var(--primary-color);
+        }
+
+        /* ==========================================
+           MODERN SAAS DESIGN SYSTEM OVERRIDES (UI Phase 2)
+           ========================================== */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96.1%;
+            --secondary-foreground: 222.2 47.4% 11.2%;
+            --muted: 210 40% 96.1%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96.1%;
+            --accent-foreground: 222.2 47.4% 11.2%;
+            --border: 214.3 31.8% 91.4%;
+            --input: 214.3 31.8% 91.4%;
+            --ring: 222.2 84% 4.9%;
+            --radius-lg: 0.75rem;
+            --radius-md: 0.5rem;
+            --radius-sm: 0.25rem;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            --success: 142.1 76.2% 36.3%;
+            --success-bg: 138.5 76.5% 96.7%;
+            --warning: 37.9 90.2% 48.2%;
+            --warning-bg: 48 100% 96.1%;
+            --destructive: 0 84.2% 60.2%;
+            --destructive-bg: 0 85.7% 97.3%;
+        }
+
+        body {
+            background-color: #f8fafc !important;
+            color: hsl(var(--foreground)) !important;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+        }
+
+        /* 侧边栏样式优化 */
+        .sidebar {
+            background-color: #0f172a !important; /* Slate-900 */
+            border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+            padding-top: 1.5rem !important;
+        }
+
+        .sidebar-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        .admin-info {
+            background-color: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.05) !important;
+            border-radius: var(--radius-md) !important;
+            padding: 12px !important;
+        }
+
+        .admin-avatar {
+            background-color: #3b82f6 !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-link {
+            border-radius: var(--radius-md) !important;
+            margin: 2px 12px !important;
+            font-size: 0.85rem !important;
+            color: #94a3b8 !important;
+            border-left: none !important; /* 移除粗糙左边框线 */
+            transition: all 0.2s ease !important;
+            padding: 10px 16px !important;
+        }
+
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            color: white !important;
+        }
+
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: white !important;
+            font-weight: 500 !important;
+        }
+
+        /* 主内容区头部与退出登录 */
+        .main-content {
+            background-color: #f8fafc !important;
+            padding: 2rem !important;
+        }
+
+        .header {
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            padding-bottom: 1.25rem !important;
+            margin-bottom: 2rem !important;
+        }
+
+        .header h1 {
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            letter-spacing: -0.025em;
+        }
+
+        .logout-btn {
+            background-color: transparent !important;
+            border: 1px solid hsl(var(--border)) !important;
+            color: hsl(var(--foreground)) !important;
+            border-radius: var(--radius-md) !important;
+            padding: 6px 14px !important;
+            font-weight: 500 !important;
+            font-size: 0.8rem !important;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .logout-btn:hover {
+            background-color: hsl(var(--secondary)) !important;
+        }
+
+        /* 搜索框与输入控件 */
+        .search-box input {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            font-size: 0.85rem !important;
+            padding: 8px 12px 8px 36px !important;
+            transition: all 0.2s ease;
+            background: white !important;
+            color: hsl(var(--foreground)) !important;
+        }
+
+        .search-box input:focus {
+            border-color: hsl(var(--ring)) !important;
+            box-shadow: 0 0 0 2px rgba(2, 8, 23, 0.05) !important;
+            outline: none;
+        }
+
+        .search-box i {
+            left: 12px !important;
+        }
+
+        /* 数据指标卡片 (Metrics Cards) */
+        .stats-container {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 1.25rem !important;
+            margin-bottom: 2rem !important;
+        }
+
+        .stat-card {
+            background-color: white !important;
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-lg) !important;
+            padding: 1.25rem !important;
+            box-shadow: var(--shadow-sm) !important;
+            display: flex !important;
+            align-items: center !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: var(--shadow-md) !important;
+        }
+
+        .stat-icon {
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: var(--radius-md) !important;
+            font-size: 1.15rem !important;
+            margin-right: 12px !important;
+        }
+
+        .stat-icon.users { background-color: hsl(210 95% 95%) !important; color: hsl(210 95% 45%) !important; }
+        .stat-icon.content { background-color: hsl(200 80% 95%) !important; color: hsl(200 80% 40%) !important; }
+        .stat-icon.pending { background-color: hsl(45 90% 94%) !important; color: hsl(45 90% 30%) !important; }
+        .stat-icon.words { background-color: hsl(0 85% 96%) !important; color: hsl(0 84% 50%) !important; }
+
+        .stat-info h3 {
+            font-size: 1.5rem !important;
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            margin-bottom: 2px !important;
+            letter-spacing: -0.02em;
+        }
+
+        .stat-info p {
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.8rem !important;
+            font-weight: 500 !important;
+        }
+
+        /* 模块标题与查看全部 */
+        .section-header {
+            margin-bottom: 1.25rem !important;
+            margin-top: 1rem !important;
+            padding-bottom: 0.5rem !important;
+            border-bottom: 1px solid hsl(var(--border)) !important;
+        }
+
+        .section-header h2 {
+            font-size: 1.15rem !important;
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            letter-spacing: -0.015em;
+        }
+
+        .btn-primary {
+            background-color: hsl(var(--primary)) !important;
+            border: 1px solid hsl(var(--primary)) !important;
+            color: white !important;
+            border-radius: var(--radius-md) !important;
+            padding: 8px 16px !important;
+            font-size: 0.8rem !important;
+            font-weight: 500 !important;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        /* 数据表格样式重构 (Data Tables) */
+        .table-container {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-lg) !important;
+            box-shadow: var(--shadow-sm) !important;
+            overflow: hidden !important;
+            background: white !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        table {
+            border-collapse: collapse !important;
+            width: 100% !important;
+        }
+
+        th {
+            background-color: #f8fafc !important;
+            color: hsl(var(--muted-foreground)) !important;
+            font-weight: 600 !important;
+            font-size: 0.75rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            padding: 10px 16px !important;
+        }
+
+        td {
+            padding: 12px 16px !important;
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            color: #334155 !important;
+            font-size: 0.85rem !important;
+        }
+
+        tr:hover td {
+            background-color: hsl(var(--secondary) / 0.4) !important;
+        }
+
+        /* 状态与分类徽章 (Status & Category Badges) */
+        .status-badge {
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            padding: 2px 8px !important;
+            border-radius: var(--radius-sm) !important;
+        }
+
+        .status-badge.status-pending { background-color: hsl(var(--warning-bg)) !important; color: hsl(var(--warning)) !important; }
+        .status-badge.status-published { background-color: hsl(var(--success-bg)) !important; color: hsl(var(--success)) !important; }
+        .status-badge.status-violation { background-color: hsl(var(--destructive-bg)) !important; color: hsl(var(--destructive)) !important; }
+
+        .category-badge {
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            padding: 2px 8px !important;
+            border-radius: var(--radius-sm) !important;
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--secondary-foreground)) !important;
+        }
+
+        /* 表格操作按钮组 (Shadcn UI Style) */
+        .action-buttons {
+            display: flex !important;
+            gap: 6px !important;
+        }
+
+        .action-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            padding: 4px 10px !important;
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            border-radius: var(--radius-sm) !important;
+            border: 1px solid transparent !important;
+            cursor: pointer !important;
+            transition: all 0.15s ease !important;
+            height: auto !important;
+            width: auto !important;
+        }
+
+        .action-btn.view {
+            background-color: #eff6ff !important;
+            color: #2563eb !important;
+        }
+        .action-btn.view:hover {
+            background-color: #dbeafe !important;
+        }
+
+        .action-btn.edit {
+            background-color: #fef3c7 !important;
+            color: #d97706 !important;
+        }
+        .action-btn.edit:hover {
+            background-color: #fde68a !important;
+        }
+
+        .action-btn.approve {
+            background-color: #f0fdf4 !important;
+            color: #16a34a !important;
+        }
+        .action-btn.approve:hover {
+            background-color: #dcfce7 !important;
+        }
+
+        .action-btn.reject {
+            background-color: #fef2f2 !important;
+            color: #dc2626 !important;
+        }
+        .action-btn.reject:hover {
+            background-color: #fee2e2 !important;
+        }
+
+        .action-btn.delete {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+        }
+        .action-btn.delete:hover {
+            background-color: #e2e8f0 !important;
+        }
+
+        /* 空状态美化 */
+        .empty-state {
+            padding: 3rem 1.5rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+        }
+
+        .empty-state i {
+            font-size: 2rem !important;
+            margin-bottom: 1rem !important;
+            color: #cbd5e1 !important;
+        }
+
+        /* 模态弹窗美化 (Modals) */
+        .modal-content {
+            border-radius: var(--radius-lg) !important;
+            border: 1px solid hsl(var(--border)) !important;
+            box-shadow: var(--shadow-lg) !important;
+            overflow: hidden !important;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            padding: 1.25rem 1.5rem !important;
+        }
+
+        .modal-header h3 {
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            letter-spacing: -0.015em;
+        }
+
+        .modal-body {
+            padding: 1.5rem !important;
+        }
+
+        .modal-footer {
+            border-top: 1px solid hsl(var(--border)) !important;
+            padding: 1rem 1.5rem !important;
+            display: flex !important;
+            justify-content: flex-end !important;
+            gap: 10px !important;
+        }
+
+        .form-control {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            font-size: 0.85rem !important;
+            padding: 8px 12px !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .form-control:focus {
+            border-color: hsl(var(--ring)) !important;
+            box-shadow: 0 0 0 2px rgba(2, 8, 23, 0.05) !important;
+        }
+
+        .tab-btn {
+            border-radius: var(--radius-md) !important;
+            font-size: 0.8rem !important;
+            font-weight: 500 !important;
+            padding: 8px 16px !important;
+            transition: all 0.2s ease !important;
+            border: 1px solid transparent !important;
+            background: transparent !important;
+            color: hsl(var(--muted-foreground)) !important;
+        }
+
+        .tab-btn.active {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
         }
     </style>
 </head>
@@ -1809,13 +2223,13 @@
                                         <td>
                                             <div class="action-buttons">
                                                 <button class="action-btn view" data-id="${content.contentId || content.id || 0}" title="查看">
-                                                    <i class="fas fa-eye"></i>
+                                                    <i class="fas fa-eye me-1"></i>查看
                                                 </button>
                                                 <button class="action-btn approve" data-id="${content.contentId || content.id || 0}" title="通过">
-                                                    <i class="fas fa-check"></i>
+                                                    <i class="fas fa-check me-1"></i>通过
                                                 </button>
                                                 <button class="action-btn reject" data-id="${content.contentId || content.id || 0}" title="拒绝">
-                                                    <i class="fas fa-times"></i>
+                                                    <i class="fas fa-times me-1"></i>拒绝
                                                 </button>
                                             </div>
                                         </td>
@@ -1972,10 +2386,10 @@
                                             <div class="action-buttons">
                                                 ${application.status === '待审核' ? 
                                                 `<button class="action-btn approve" data-id="${application.applicationId || application.id || 0}" title="通过">
-                                                    <i class="fas fa-check"></i>
+                                                    <i class="fas fa-check me-1"></i>通过
                                                 </button>
                                                 <button class="action-btn reject" data-id="${application.applicationId || application.id || 0}" title="拒绝">
-                                                    <i class="fas fa-times"></i>
+                                                    <i class="fas fa-times me-1"></i>拒绝
                                                 </button>` : 
                                                 `<span>-</span>`}
                                             </div>
@@ -2135,16 +2549,16 @@
                                         <td>
                                             <div class="action-buttons">
                                                 <button class="action-btn view" data-id="${content.contentId || content.id || 0}" title="查看">
-                                                    <i class="fas fa-eye"></i>
+                                                    <i class="fas fa-eye me-1"></i>查看
                                                 </button>
                                                 <button class="action-btn approve" data-id="${content.contentId || content.id || 0}" title="通过">
-                                                    <i class="fas fa-check"></i>
+                                                    <i class="fas fa-check me-1"></i>通过
                                                 </button>
                                                 <button class="action-btn reject" data-id="${content.contentId || content.id || 0}" title="拒绝">
-                                                    <i class="fas fa-times"></i>
+                                                    <i class="fas fa-times me-1"></i>拒绝
                                                 </button>
                                                 <button class="action-btn delete" data-id="${content.contentId || content.id || 0}" title="删除">
-                                                    <i class="fas fa-trash"></i>
+                                                    <i class="fas fa-trash me-1"></i>删除
                                                 </button>
                                             </div>
                                         </td>
@@ -2458,14 +2872,14 @@
                                     <td>
                                         <div class="action-buttons">
                                             <button class="action-btn view" data-id="${user.userId || user.id || 0}" title="查看">
-                                                <i class="fas fa-eye"></i>
+                                                <i class="fas fa-eye me-1"></i>详情
                                             </button>
                                             ${user.accountStatus === 'normal' ?
                                                 `<button class="action-btn reject" data-id="${user.userId || user.id || 0}" title="封禁">
-                                                    <i class="fas fa-ban"></i>
+                                                    <i class="fas fa-ban me-1"></i>封禁
                                                 </button>` :
                                                 `<button class="action-btn approve" data-id="${user.userId || user.id || 0}" title="解封">
-                                                    <i class="fas fa-check"></i>
+                                                    <i class="fas fa-check me-1"></i>解封
                                                 </button>`
                                             }
                                         </div>
@@ -2666,13 +3080,13 @@
                             if (word.status === '启用') {
                                 actionButton = `
                                     <button class="action-btn reject" data-id="${word.wordId || word.id || 0}" title="禁用">
-                                        <i class="fas fa-ban"></i>
+                                        <i class="fas fa-ban me-1"></i>禁用
                                     </button>
                                 `;
                             } else {
                                 actionButton = `
                                     <button class="action-btn approve" data-id="${word.wordId || word.id || 0}" title="启用">
-                                        <i class="fas fa-check"></i>
+                                        <i class="fas fa-check me-1"></i>启用
                                     </button>
                                 `;
                             }
@@ -2687,7 +3101,7 @@
                                         <div class="action-buttons">
                                             ${actionButton}
                                             <button class="action-btn delete" data-id="${word.wordId || word.id || 0}" title="删除">
-                                                <i class="fas fa-trash"></i>
+                                                <i class="fas fa-trash me-1"></i>删除
                                             </button>
                                         </div>
                                     </td>
@@ -2858,13 +3272,13 @@
                                     <td>
                                         <div class="action-buttons">
                                             <button class="action-btn view" data-id="${announcement.announcementId || announcement.id || 0}" title="查看">
-                                                <i class="fas fa-eye"></i>
+                                                <i class="fas fa-eye me-1"></i>查看
                                             </button>
                                             <button class="action-btn edit" data-id="${announcement.announcementId || announcement.id || 0}" title="编辑">
-                                                <i class="fas fa-edit"></i>
+                                                <i class="fas fa-edit me-1"></i>编辑
                                             </button>
                                             <button class="action-btn delete" data-id="${announcement.announcementId || announcement.id || 0}" title="删除">
-                                                <i class="fas fa-trash"></i>
+                                                <i class="fas fa-trash me-1"></i>删除
                                             </button>
                                         </div>
                                     </td>
@@ -3141,10 +3555,10 @@
                                     <td>
                                         <div class="action-buttons">
                                             <button class="action-btn view" data-id="${admin.adminId || admin.id || 0}" title="查看">
-                                                <i class="fas fa-eye"></i>
+                                                <i class="fas fa-eye me-1"></i>查看
                                             </button>
                                             <button class="action-btn delete" data-id="${admin.adminId || admin.id || 0}" title="删除">
-                                                <i class="fas fa-trash"></i>
+                                                <i class="fas fa-trash me-1"></i>删除
                                             </button>
                                         </div>
                                     </td>

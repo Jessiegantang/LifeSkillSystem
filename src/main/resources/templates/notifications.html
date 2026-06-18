@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>通知中心 - 生活研究所</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
             --blue-primary: #0066ff;
@@ -270,6 +269,327 @@
 
         .footer ul li {
             margin-bottom: 0.5rem;
+        }
+
+        /* ==========================================
+           MODERN SAAS DESIGN SYSTEM OVERRIDES (UI Phase 3)
+           ========================================== */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96.1%;
+            --secondary-foreground: 222.2 47.4% 11.2%;
+            --muted: 210 40% 96.1%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96.1%;
+            --accent-foreground: 222.2 47.4% 11.2%;
+            --border: 214.3 31.8% 91.4%;
+            --input: 214.3 31.8% 91.4%;
+            --ring: 222.2 84% 4.9%;
+            --radius-lg: 0.75rem;
+            --radius-md: 0.5rem;
+            --radius-sm: 0.25rem;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            background-color: #f8fafc !important;
+            color: hsl(var(--foreground)) !important;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+        }
+
+        /* 导航栏样式重构 */
+        .navbar {
+            background: rgba(255, 255, 255, 0.8) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            box-shadow: var(--shadow-sm) !important;
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            font-size: 1.25rem;
+            letter-spacing: -0.025em;
+        }
+
+        .navbar-brand i {
+            background: hsl(var(--primary)) !important;
+            color: white !important;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-md) !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            box-shadow: var(--shadow-sm);
+            font-size: 0.95rem;
+        }
+
+        /* 导航栏已登录的白色链接修正 */
+        .navbar .text-white {
+            color: hsl(var(--muted-foreground)) !important;
+        }
+        .navbar .text-white:hover {
+            color: hsl(var(--primary)) !important;
+        }
+        
+        .navbar .dropdown-menu {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-lg) !important;
+            padding: 4px !important;
+            background: white !important;
+        }
+        
+        .navbar .dropdown-item {
+            font-size: 0.85rem !important;
+            padding: 8px 12px !important;
+            border-radius: var(--radius-sm) !important;
+            color: hsl(var(--foreground)) !important;
+            transition: all 0.15s ease;
+        }
+        
+        .navbar .dropdown-item:hover {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
+        }
+
+        /* 导航搜索框 */
+        .nav-search-form .search-with-button {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            overflow: hidden;
+            background-color: white !important;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-search-form .search-box {
+            border: none !important;
+            font-size: 0.85rem !important;
+            padding: 8px 12px !important;
+        }
+
+        .nav-search-form .search-box:focus {
+            box-shadow: none !important;
+        }
+
+        .nav-search-form .btn-search {
+            background-color: hsl(var(--primary)) !important;
+            color: white !important;
+            border: none !important;
+            font-size: 0.85rem !important;
+            padding: 8px 16px !important;
+            font-weight: 500 !important;
+        }
+
+        .nav-search-form .btn-search:hover {
+            background-color: #1e293b !important;
+        }
+
+        .nav-link {
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.9rem !important;
+            transition: all 0.2s ease !important;
+            border-radius: var(--radius-md) !important;
+        }
+
+        .nav-link:hover {
+            color: hsl(var(--primary)) !important;
+            background-color: hsl(var(--secondary)) !important;
+        }
+
+        .nav-link.active {
+            color: hsl(var(--primary)) !important;
+            background-color: hsl(var(--secondary)) !important;
+        }
+
+        /* 通知卡片与头部 */
+        .notification-card {
+            background: white !important;
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-lg) !important;
+            box-shadow: var(--shadow-sm) !important;
+            padding: 2.5rem !important;
+        }
+
+        .notification-header {
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            padding-bottom: 1.25rem !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        .notification-header h2 {
+            font-size: 1.25rem !important;
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+        }
+
+        /* 按钮重构 */
+        .btn-outline-primary {
+            background-color: transparent !important;
+            border: 1px solid hsl(var(--border)) !important;
+            color: hsl(var(--foreground)) !important;
+            border-radius: var(--radius-md) !important;
+            font-weight: 500 !important;
+            font-size: 0.8rem !important;
+            padding: 6px 14px !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: hsl(var(--secondary)) !important;
+            border-color: hsl(var(--border)) !important;
+            color: hsl(var(--foreground)) !important;
+        }
+
+        .btn-outline-danger {
+            border: 1px solid #fee2e2 !important;
+            background-color: #fef2f2 !important;
+            color: #991b1b !important;
+            font-size: 0.8rem !important;
+            font-weight: 500 !important;
+            border-radius: var(--radius-md) !important;
+            transition: all 0.2s ease !important;
+            padding: 6px 14px !important;
+        }
+
+        .btn-outline-danger:hover {
+            background-color: #fee2e2 !important;
+            color: #991b1b !important;
+        }
+
+        /* 通知行重构 */
+        .notification-item {
+            border: 1px solid hsl(var(--border)) !important;
+            background-color: white !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-sm) !important;
+            margin-bottom: 0.75rem !important;
+            padding: 1.25rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .notification-item:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: var(--shadow-md) !important;
+        }
+
+        .notification-item.unread {
+            background-color: #f8fafc !important; /* 柔和灰底 */
+            border-left: 3px solid hsl(var(--primary)) !important; /* 深黑左边线 */
+        }
+
+        /* 通知图标 */
+        .notification-icon {
+            width: 36px !important;
+            height: 36px !important;
+            font-size: 1rem !important;
+            border-radius: var(--radius-md) !important;
+        }
+
+        .icon-audit-success {
+            background-color: #e8f5e9 !important;
+            color: #2e7d32 !important;
+        }
+
+        .icon-audit-fail {
+            background-color: #fef2f2 !important;
+            color: #991b1b !important;
+        }
+
+        .icon-system {
+            background-color: #e3f2fd !important;
+            color: #1565c0 !important;
+        }
+
+        .notification-title {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: hsl(var(--primary)) !important;
+        }
+
+        .notification-body {
+            font-size: 0.85rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+            margin-top: 0.25rem;
+            line-height: 1.5 !important;
+        }
+
+        .notification-date {
+            font-size: 0.75rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+            margin-top: 0.5rem;
+        }
+
+        /* 空状态 Empty State */
+        .empty-state {
+            border: 1px dashed hsl(var(--border)) !important;
+            background: white !important;
+            border-radius: var(--radius-lg) !important;
+            padding: 4rem 2rem !important;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .empty-state i {
+            font-size: 2.5rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+            opacity: 0.7;
+            margin-bottom: 1rem !important;
+            display: block;
+        }
+
+        .empty-state p {
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.85rem !important;
+            margin: 0 !important;
+        }
+
+        /* 页脚 */
+        .footer {
+            background-color: white !important;
+            border-top: 1px solid hsl(var(--border)) !important;
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.85rem;
+        }
+
+        .footer h5 {
+            color: hsl(var(--primary)) !important;
+            font-weight: 600 !important;
+            font-size: 1rem;
+        }
+
+        .footer a {
+            color: hsl(var(--muted-foreground)) !important;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .footer a:hover {
+            color: hsl(var(--primary)) !important;
+        }
+
+        .footer hr {
+            border-top: 1px solid hsl(var(--border)) !important;
+            opacity: 1 !important;
+        }
+
+        .footer .text-white {
+            color: hsl(var(--muted-foreground)) !important;
+        }
+
+        .footer .text-white:hover {
+            color: hsl(var(--primary)) !important;
         }
     </style>
 </head>

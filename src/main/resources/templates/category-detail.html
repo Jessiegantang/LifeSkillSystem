@@ -7,7 +7,7 @@
     <title th:text="'分类详情 - ' + ${category.name}">分类详情 - 生活研究所</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
         :root {
@@ -345,6 +345,349 @@
                 white-space: nowrap;
             }
         }
+
+        /* ==========================================
+           MODERN SAAS DESIGN SYSTEM OVERRIDES (UI Phase 3)
+           ========================================== */
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 222.2 84% 4.9%;
+            --primary: 222.2 47.4% 11.2%;
+            --primary-foreground: 210 40% 98%;
+            --secondary: 210 40% 96.1%;
+            --secondary-foreground: 222.2 47.4% 11.2%;
+            --muted: 210 40% 96.1%;
+            --muted-foreground: 215.4 16.3% 46.9%;
+            --accent: 210 40% 96.1%;
+            --accent-foreground: 222.2 47.4% 11.2%;
+            --border: 214.3 31.8% 91.4%;
+            --input: 214.3 31.8% 91.4%;
+            --ring: 222.2 84% 4.9%;
+            --radius-lg: 0.75rem;
+            --radius-md: 0.5rem;
+            --radius-sm: 0.25rem;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            background-color: #f8fafc !important;
+            color: hsl(var(--foreground)) !important;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+        }
+
+        /* 导航栏样式重构 */
+        .navbar {
+            background: rgba(255, 255, 255, 0.8) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            box-shadow: var(--shadow-sm) !important;
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-weight: 700 !important;
+            color: hsl(var(--primary)) !important;
+            font-size: 1.25rem;
+            letter-spacing: -0.025em;
+        }
+
+        .navbar-brand i {
+            background: hsl(var(--primary)) !important;
+            color: white !important;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-md) !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            box-shadow: var(--shadow-sm);
+            font-size: 0.95rem;
+        }
+
+        /* 导航栏已登录的白色链接修正 */
+        .navbar .text-white {
+            color: hsl(var(--muted-foreground)) !important;
+        }
+        .navbar .text-white:hover {
+            color: hsl(var(--primary)) !important;
+        }
+        
+        .navbar .dropdown-menu {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-lg) !important;
+            padding: 4px !important;
+            background: white !important;
+        }
+        
+        .navbar .dropdown-item {
+            font-size: 0.85rem !important;
+            padding: 8px 12px !important;
+            border-radius: var(--radius-sm) !important;
+            color: hsl(var(--foreground)) !important;
+            transition: all 0.15s ease;
+        }
+        
+        .navbar .dropdown-item:hover {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
+        }
+
+        /* 导航搜索框 */
+        .nav-search-form .search-with-button {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            overflow: hidden;
+            background-color: white !important;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-search-form .search-box {
+            border: none !important;
+            font-size: 0.85rem !important;
+            padding: 8px 12px !important;
+        }
+
+        .nav-search-form .search-box:focus {
+            box-shadow: none !important;
+        }
+
+        .nav-search-form .btn-search {
+            background-color: hsl(var(--primary)) !important;
+            color: white !important;
+            border: none !important;
+            font-size: 0.85rem !important;
+            padding: 8px 16px !important;
+            font-weight: 500 !important;
+        }
+
+        .nav-search-form .btn-search:hover {
+            background-color: #1e293b !important;
+        }
+
+        .nav-link {
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.9rem !important;
+            transition: all 0.2s ease !important;
+            border-radius: var(--radius-md) !important;
+        }
+
+        .nav-link:hover {
+            color: hsl(var(--primary)) !important;
+            background-color: hsl(var(--secondary)) !important;
+        }
+
+        .nav-link.active {
+            color: hsl(var(--primary)) !important;
+            background-color: hsl(var(--secondary)) !important;
+        }
+
+        /* 分类头部 */
+        .category-header {
+            background: white !important;
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-lg) !important;
+            box-shadow: var(--shadow-sm) !important;
+            padding: 2.5rem !important;
+        }
+
+        .category-icon-lg {
+            border-radius: var(--radius-md) !important;
+            width: 64px !important;
+            height: 64px !important;
+            font-size: 1.5rem !important;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .category-title {
+            color: hsl(var(--primary)) !important;
+            font-weight: 700 !important;
+            font-size: 1.75rem !important;
+            letter-spacing: -0.025em;
+        }
+
+        .category-description {
+            font-size: 0.9rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+            margin-top: 0.25rem;
+        }
+
+        /* 卡片重构 */
+        .card {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-lg) !important;
+            box-shadow: var(--shadow-sm) !important;
+            transition: all 0.2s ease !important;
+            background-color: white !important;
+        }
+
+        .card:hover {
+            transform: translateY(-4px) !important;
+            box-shadow: var(--shadow-md) !important;
+        }
+
+        .content-card {
+            border: 1px solid hsl(var(--border)) !important;
+        }
+
+        .content-card .card-body {
+            padding: 1.25rem !important;
+        }
+
+        .content-card .card-title {
+            font-size: 1rem !important;
+            font-weight: 600 !important;
+            color: hsl(var(--primary)) !important;
+            line-height: 1.4 !important;
+        }
+
+        .content-card .card-text {
+            font-size: 0.85rem !important;
+            color: hsl(var(--muted-foreground)) !important;
+            line-height: 1.5 !important;
+            margin-bottom: 1rem !important;
+        }
+
+        /* 莫兰迪分类卡片图块 */
+        .content-card .position-relative[style*="background"] {
+            height: 140px !important; /* 缩减卡片高度，呈现正方体比例 */
+        }
+
+        .category-badge {
+            border: 1px solid rgba(0,0,0,0.05) !important;
+            border-radius: var(--radius-sm) !important;
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            padding: 4px 8px !important;
+            text-shadow: none !important;
+            box-shadow: none !important;
+        }
+
+        /* 各分类莫兰迪色柔和化 */
+        .category-badge.cooking { background: #ffebee !important; color: #c62828 !important; }
+        .category-badge.travel { background: #e3f2fd !important; color: #1565c0 !important; }
+        .category-badge.home { background: #e8f5e9 !important; color: #2e7d32 !important; }
+        .category-badge.health { background: #f3e5f5 !important; color: #6a1b9a !important; }
+        .category-badge.tech { background: #eceff1 !important; color: #37474f !important; }
+        .category-badge.efficiency { background: #fff8e1 !important; color: #f57f17 !important; }
+        .category-badge.craft { background: #efebe9 !important; color: #4e342e !important; }
+        .category-badge.money { background: #fce4ec !important; color: #c2185b !important; }
+
+        /* 分页器 */
+        .pagination .page-link {
+            border: 1px solid hsl(var(--border)) !important;
+            color: hsl(var(--muted-foreground)) !important;
+            border-radius: var(--radius-md) !important;
+            font-size: 0.85rem !important;
+            padding: 6px 12px !important;
+            margin: 0 2px !important;
+            transition: all 0.15s ease !important;
+            background: white !important;
+        }
+
+        .pagination .page-link:hover {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
+            border-color: hsl(var(--border)) !important;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: hsl(var(--primary)) !important;
+            border-color: hsl(var(--primary)) !important;
+            color: white !important;
+        }
+
+        /* 筛选标签 */
+        .filter-bar {
+            border-bottom: 1px solid hsl(var(--border)) !important;
+            padding-bottom: 1rem !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        .filter-btn {
+            border: 1px solid hsl(var(--border)) !important;
+            border-radius: var(--radius-md) !important;
+            font-size: 0.8rem !important;
+            padding: 6px 14px !important;
+            background: white !important;
+            color: hsl(var(--muted-foreground)) !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .filter-btn:hover {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
+        }
+
+        .filter-btn.active {
+            background-color: hsl(var(--primary)) !important;
+            border-color: hsl(var(--primary)) !important;
+            color: white !important;
+        }
+
+        /* 页脚 */
+        .footer {
+            background-color: white !important;
+            border-top: 1px solid hsl(var(--border)) !important;
+            color: hsl(var(--muted-foreground)) !important;
+            font-size: 0.85rem;
+        }
+
+        .footer h5 {
+            color: hsl(var(--primary)) !important;
+            font-weight: 600 !important;
+            font-size: 1rem;
+        }
+
+        .footer a {
+            color: hsl(var(--muted-foreground)) !important;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .footer a:hover {
+            color: hsl(var(--primary)) !important;
+        }
+
+        .footer hr {
+            border-top: 1px solid hsl(var(--border)) !important;
+            opacity: 1 !important;
+        }
+
+        .footer .text-white {
+            color: hsl(var(--muted-foreground)) !important;
+        }
+
+        .footer .text-white:hover {
+            color: hsl(var(--primary)) !important;
+        }
+
+        /* 统计数据徽章美化 */
+        .badge.bg-light {
+            background-color: hsl(var(--secondary)) !important;
+            color: hsl(var(--primary)) !important;
+            border: 1px solid hsl(var(--border)) !important;
+            font-weight: 500 !important;
+            font-size: 0.8rem !important;
+            padding: 6px 12px !important;
+            border-radius: var(--radius-sm) !important;
+        }
+
+        /* 分类大图标 Morandi 配色与 index 页面一致 */
+        .category-icon-lg.cooking { background: hsl(24 95% 95%) !important; color: hsl(24 95% 35%) !important; }
+        .category-icon-lg.travel { background: hsl(210 95% 95%) !important; color: hsl(210 95% 35%) !important; }
+        .category-icon-lg.home { background: hsl(142 70% 95%) !important; color: hsl(142 70% 25%) !important; }
+        .category-icon-lg.health { background: hsl(270 70% 95%) !important; color: hsl(270 70% 35%) !important; }
+        .category-icon-lg.tech { background: hsl(200 80% 95%) !important; color: hsl(200 80% 30%) !important; }
+        .category-icon-lg.efficiency { background: hsl(45 90% 94%) !important; color: hsl(45 90% 25%) !important; }
+        .category-icon-lg.craft { background: hsl(28 50% 94%) !important; color: hsl(28 50% 25%) !important; }
+        .category-icon-lg.money, .category-icon-lg.beauty { background: hsl(340 70% 95%) !important; color: hsl(340 70% 35%) !important; }
     </style>
 </head>
 <body>
@@ -375,12 +718,15 @@
                 </li>
             </ul>
 
-            <form class="d-flex me-4" action="#" method="get">
-                <div class="input-group" style="width: 300px;">
-                    <input type="search" class="form-control search-box" name="keyword"
-                           placeholder="搜索技能、攻略..." aria-label="搜索">
-                    <button class="btn btn-primary" type="submit">
-                        <i class="fas fa-search"></i>
+            <form class="d-flex me-4 nav-search-form" action="/api/search/content" method="get" id="searchForm">
+                <div class="input-group search-with-button" style="width: 350px;">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="search" class="form-control border-start-0 search-box" name="keyword"
+                           placeholder="搜索技能、攻略..." aria-label="搜索" id="searchInput" autocomplete="off">
+                    <button class="btn btn-search" type="submit">
+                        <i class="fas fa-search me-1"></i>搜索
                     </button>
                 </div>
             </form>
@@ -397,7 +743,7 @@
     <div class="container">
         <!-- 分类头部 -->
         <div class="category-header d-flex align-items-center">
-            <div class="category-icon-lg" th:style="'background: ' + ${category.gradient}">
+            <div class="category-icon-lg" th:classappend="${category.class}">
                 <i th:class="${category.icon}"></i>
             </div>
             <div>
@@ -442,7 +788,7 @@
                    class="text-decoration-none"
                    style="display: block; color: inherit;">
                     <div class="card h-100 content-card">
-                    <div class="position-relative" style="height: 200px; background: linear-gradient(135deg, #f0f7ff 0%, #f8fafc 100%);')">
+                    <div class="position-relative" style="height: 140px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-bottom: 1px solid hsl(var(--border));">
                         <div class="position-absolute top-0 start-0 m-3">
                             <!-- 修改4：直接使用content.category作为class -->
                             <span class="badge"

@@ -211,9 +211,7 @@ public class UsersController {
             return Result.error(403, "无权修改其他用户的密码");
         }
 
-        System.out.println("修改密码请求：username=" + username +
-                ", oldPassword=" + oldPassword +
-                ", newPassword=" + newPassword);
+        System.out.println("Password change requested for username=" + username);
 
         // 验证输入
         if (username == null || username.trim().isEmpty()) {
@@ -248,16 +246,12 @@ public class UsersController {
                 return Result.error(404, "用户不存在");
             }
 
-            System.out.println("数据库中用户信息: username=" + user.getUsername() +
-                    ", password=" + user.getPassword() +
-                    ", password length=" + user.getPassword().length());
+            System.out.println("Loaded user for password change: username=" + user.getUsername());
 
             // 验证原密码是否正确
             Users loginUser = userService.login(username, oldPassword);
             if (loginUser == null) {
-                System.out.println("密码验证失败: 输入的密码=" + oldPassword +
-                        ", 数据库密码=" + user.getPassword() +
-                        ", 是否相等=" + oldPassword.equals(user.getPassword()));
+                System.out.println("Password verification failed for username=" + username);
                 return Result.error(400, "当前密码错误");
             }
 

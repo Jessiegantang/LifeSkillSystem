@@ -32,3 +32,11 @@ build/
 ### VS Code ###
 .vscode/
 src/main/resources/application.yml
+
+### Local documents and generated artifacts ###
+*.docx
+docx_render*/
+add_lifeskill_qas.py
+sanitize_users_controller.py
+*_working.docx
+*_backup*.docx
