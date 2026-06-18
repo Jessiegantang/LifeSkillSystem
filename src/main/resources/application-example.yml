@@ -1,0 +1,96 @@
+# Copy this file to src/main/resources/application.yml before running locally.
+# Do not commit your real application.yml. Configure secrets with environment variables.
+
+server:
+  port: ${SERVER_PORT:8888}
+
+spring:
+  datasource:
+    driver-class-name: org.opengauss.Driver
+    url: jdbc:opengauss://${DB_HOST:localhost}:${DB_PORT:7654}/${DB_NAME:life_skill_system}?useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USER:your_db_user}
+    password: ${DB_PASSWORD:your_db_password}
+
+    jdbc:
+      template:
+        fetch-size: 100
+        max-rows: 1000
+        query-timeout: 30
+
+    hikari:
+      connection-timeout: 60000
+      maximum-pool-size: 10
+      minimum-idle: 5
+
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    servlet:
+      content-type: text/html
+    cache: false
+    check-template: true
+    check-template-location: true
+
+  mvc:
+    view:
+      prefix: ""
+      suffix: ""
+
+  web:
+    resources:
+      static-locations: classpath:/static/,classpath:/public/
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DB:0}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: manual
+
+  elasticsearch:
+    uris: ${ES_URIS:http://127.0.0.1:9200}
+    username: ${ES_USER:}
+    password: ${ES_PASSWORD:}
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+custom:
+  database:
+    schema: ${DB_SCHEMA:public}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-before-production-256-bits}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.dbex.LifeSkillSystem: ${LOG_LEVEL_APP:DEBUG}
+    org.springframework.web.servlet: ${LOG_LEVEL_WEB:INFO}
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.dbex.LifeSkillSystem.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    default-result-set-type: FORWARD_ONLY
