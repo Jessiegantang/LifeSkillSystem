@@ -100,7 +100,23 @@ Copy-Item src\main\resources\application-example.yml src\main\resources\applicat
 | `ES_URIS` / `ES_USER` / `ES_PASSWORD` | Elasticsearch 配置 |
 | `JWT_SECRET` | JWT 签名密钥，建议至少 32 字节 |
 
-### 3. 启动项目
+### 3. 初始化数据库
+
+项目提供公开安全的数据库脚本：
+
+- `docs/sql/schema.sql`：表结构、函数、索引、约束和触发器。
+- `docs/sql/init-data.sql`：少量脱敏演示数据，便于本地启动后查看页面效果。
+
+OpenGauss / PostgreSQL 初始化示例：
+
+```bash
+psql -h localhost -p 7654 -U your_user -d life_skill_system -f docs/sql/schema.sql
+psql -h localhost -p 7654 -U your_user -d life_skill_system -f docs/sql/init-data.sql
+```
+
+如果只想使用空库，可以只执行 `schema.sql`。本地全量转储文件不建议提交到 GitHub，避免暴露本地 IP、真实账号、邮箱、操作日志等信息。
+
+### 4. 启动项目
 
 ```bash
 ./mvnw spring-boot:run
@@ -134,21 +150,9 @@ Windows：
 
 项目中包含 Redis 缓存、缓存穿透/击穿/雪崩、RabbitMQ 异步审核、ES 搜索同步、排行榜、通知和安全权限相关测试。
 
-## GitHub 提交前检查
+## 配置安全说明
 
-为了避免泄露本地环境信息，提交前建议检查：
-
-```bash
-git status --short
-git grep -n -i "password\|secret\|token\|jdbc:\|192.168"
-```
-
-注意：
-
-- 不要提交真实的 `src/main/resources/application.yml`。
-- 不要提交数据库密码、JWT 密钥、内网 IP、个人路径。
-- 不要提交 `target/`、IDE 配置、临时 Word 文档和渲染产物。
-- 本项目 README 使用 UTF-8 编码，中文内容应在 GitHub 上正常显示。
+仓库仅提供 `application-example.yml`，真实 `application.yml` 已加入 `.gitignore`。本地数据库、中间件连接信息和 JWT 密钥请通过环境变量或本地配置文件填写，不需要提交到仓库。
 
 ## 当前已知改进方向
 

@@ -32,6 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 src/main/resources/application.yml
+docs/sql/lss.sql
 
 ### Local documents and generated artifacts ###
 *.docx
